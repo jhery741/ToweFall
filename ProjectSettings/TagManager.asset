@@ -13,13 +13,13 @@ TagManager:
   - UI
   - 
   - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Player
+  - Block
+  - Debris
+  - Projectile
+  - Generator
+  - Environment
+  - Trigger
   - 
   - 
   - 
