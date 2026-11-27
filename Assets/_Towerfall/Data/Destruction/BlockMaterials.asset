@@ -1,0 +1,162 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9875021ffd34c248bdd9bb64acfd3e4, type: 3}
+  m_Name: BlockMaterials
+  m_EditorClassIdentifier: Towerfall.Runtime::Towerfall.Destruction.BlockMaterialTable
+  AnchorHp: 450
+  DefaultHp: 100
+  DefaultDensity: 2
+  Entries:
+  - Kind: StoneA
+    MaxHp: 100
+    Density: 2.4
+  - Kind: StoneB
+    MaxHp: 100
+    Density: 2.4
+  - Kind: StoneC
+    MaxHp: 100
+    Density: 2.4
+  - Kind: StoneDark
+    MaxHp: 130
+    Density: 2.6
+  - Kind: PillarCap
+    MaxHp: 130
+    Density: 2.6
+  - Kind: Trim
+    MaxHp: 130
+    Density: 2.6
+  - Kind: SlabA
+    MaxHp: 80
+    Density: 2.4
+  - Kind: SlabB
+    MaxHp: 80
+    Density: 2.4
+  - Kind: SlabC
+    MaxHp: 80
+    Density: 2.4
+  - Kind: StairStep
+    MaxHp: 80
+    Density: 2.4
+  - Kind: EntryStep
+    MaxHp: 80
+    Density: 2.4
+  - Kind: Path
+    MaxHp: 80
+    Density: 2.2
+  - Kind: Grass
+    MaxHp: 60
+    Density: 1.6
+  - Kind: Dirt
+    MaxHp: 60
+    Density: 1.6
+  - Kind: Rock
+    MaxHp: 150
+    Density: 2.7
+  - Kind: Wood
+    MaxHp: 50
+    Density: 0.7
+  - Kind: Banner
+    MaxHp: 1
+    Density: 0.3
+  - Kind: Torch
+    MaxHp: 1
+    Density: 0.5
+  - Kind: Bush
+    MaxHp: 1
+    Density: 0.4
+  - Kind: Crystal
+    MaxHp: 1
+    Density: 2
+  - Kind: WallA
+    MaxHp: 120
+    Density: 2.5
+  - Kind: WallB
+    MaxHp: 120
+    Density: 2.5
+  - Kind: WallC
+    MaxHp: 120
+    Density: 2.5
+  - Kind: WallHalf
+    MaxHp: 90
+    Density: 2.5
+  - Kind: FloorA
+    MaxHp: 100
+    Density: 2.4
+  - Kind: FloorB
+    MaxHp: 100
+    Density: 2.4
+  - Kind: Column
+    MaxHp: 200
+    Density: 2.6
+  - Kind: ColumnHalf
+    MaxHp: 160
+    Density: 2.6
+  - Kind: Cornice
+    MaxHp: 80
+    Density: 2.6
+  - Kind: Plinth
+    MaxHp: 120
+    Density: 2.6
+  - Kind: RoofTile
+    MaxHp: 90
+    Density: 2.4
+  - Kind: RoofRed
+    MaxHp: 90
+    Density: 2.4
+  - Kind: Balcony
+    MaxHp: 70
+    Density: 0.8
+  - Kind: Balustrade
+    MaxHp: 60
+    Density: 2.4
+  - Kind: BalustradeEnd
+    MaxHp: 60
+    Density: 2.4
+  - Kind: Pedestal
+    MaxHp: 300
+    Density: 2.6
+  - Kind: Glass
+    MaxHp: 1
+    Density: 2.5
+  - Kind: StainedGlass
+    MaxHp: 1
+    Density: 2.5
+  - Kind: Arch
+    MaxHp: 40
+    Density: 2.4
+  - Kind: Corbel
+    MaxHp: 60
+    Density: 2.4
+  - Kind: Capital
+    MaxHp: 60
+    Density: 2.4
+  - Kind: Flame
+    MaxHp: 1
+    Density: 2
+  - Kind: Flag
+    MaxHp: 1
+    Density: 0.5
+  - Kind: IslandTop
+    MaxHp: 150
+    Density: 2.7
+  - Kind: IslandRock
+    MaxHp: 150
+    Density: 2.7
+  - Kind: RoofBlock
+    MaxHp: 110
+    Density: 2.4
+  - Kind: RoofBlockRed
+    MaxHp: 110
+    Density: 2.4
+  - Kind: Ladder
+    MaxHp: 40
+    Density: 0.7

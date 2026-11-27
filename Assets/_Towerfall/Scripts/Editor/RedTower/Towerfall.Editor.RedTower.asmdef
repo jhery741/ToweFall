@@ -1,0 +1,22 @@
+{
+    "name": "Towerfall.Editor.RedTower",
+    "rootNamespace": "Towerfall.EditorTools.RedTower",
+    "references": [
+        "Towerfall.Runtime",
+        "Towerfall.Editor.MapBuilder",
+        "Towerfall.Editor.Prototype",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
