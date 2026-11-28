@@ -1,3 +1,4 @@
+using Towerfall.Multiplayer;
 using Towerfall.Player;
 using Towerfall.Player.Visual;
 using Towerfall.Weapons;
@@ -23,7 +24,7 @@ using UnityEngine.Rendering;
 /// </summary>
 [DefaultExecutionOrder(305)]
 [DisallowMultipleComponent]
-public sealed class PlayerWeaponLoadout : MonoBehaviour
+public sealed class PlayerWeaponLoadout : MonoBehaviour, ILocalInputConsumer
 {
     public enum Weapon { Bazooka = 0, GreatSword = 1 }
 
@@ -46,6 +47,8 @@ public sealed class PlayerWeaponLoadout : MonoBehaviour
     [SerializeField] Towerfall.Player.Visual.FirstPersonBodyHider bodyHider;
 
     public Weapon Current { get; private set; } = Weapon.Bazooka;
+    /// <summary>False for a remote player (LocalPlayerControl): keys 1 / 2 and the sword test input are ignored.</summary>
+    public bool LocalInputEnabled { get; private set; } = true;
     public GameObject Rig => rig;
     public GreatSwordGripTest Grip => grip;
     public GreatSwordAttackTest NormalAttack => attack;
@@ -74,8 +77,8 @@ public sealed class PlayerWeaponLoadout : MonoBehaviour
 
     void Update()
     {
-        if (next != null && next.WasPressedThisFrame()) Equip(Weapon.GreatSword);
-        else if (previous != null && previous.WasPressedThisFrame()) Equip(Weapon.Bazooka);
+        if (LocalInputEnabled && next != null && next.WasPressedThisFrame()) Equip(Weapon.GreatSword);
+        else if (LocalInputEnabled && previous != null && previous.WasPressedThisFrame()) Equip(Weapon.Bazooka);
         if (Current != Weapon.GreatSword || grip == null) return;
         // the real state for the sword components (they ran their test input at order 300-310)
         Vector3 v = body != null ? body.velocity : Vector3.zero; v.y = 0f;
@@ -107,6 +110,7 @@ public sealed class PlayerWeaponLoadout : MonoBehaviour
             grip = rig.GetComponent<GreatSwordGripTest>(); firstPerson = rig.GetComponent<GreatSwordFirstPerson>();
             attack = rig.GetComponent<GreatSwordAttackTest>(); special = rig.GetComponent<GreatSwordSpecialTest>();
             grip.animator = animator; grip.viewCamera = null; grip.bodyRenderers = new Renderer[0]; grip.Bind();
+            PushInputFlag();
             if (firstPerson != null) firstPerson.firstPersonCamera = bodyHider != null ? bodyHider.FirstPersonCamera : null;
             shadowsFixed = false;
             Current = Weapon.GreatSword;
@@ -120,6 +124,16 @@ public sealed class PlayerWeaponLoadout : MonoBehaviour
             SetBazooka(true);
             Current = Weapon.Bazooka;
         }
+    }
+
+    /// <summary>ILocalInputConsumer: switched off for remote players by LocalPlayerControl.</summary>
+    public void SetLocalInputEnabled(bool enabled) { LocalInputEnabled = enabled; PushInputFlag(); }
+
+    void PushInputFlag()
+    {
+        if (grip != null) grip.readInput = LocalInputEnabled;
+        if (attack != null) attack.readInput = LocalInputEnabled;
+        if (special != null) special.readInput = LocalInputEnabled;
     }
 
     void SetBazooka(bool on)

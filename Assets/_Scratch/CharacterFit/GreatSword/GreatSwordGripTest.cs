@@ -83,10 +83,13 @@ public class GreatSwordGripTest : MonoBehaviour
         lMid = B(HumanBodyBones.LeftMiddleProximal); lIdx = B(HumanBodyBones.LeftIndexProximal); lLit = B(HumanBodyBones.LeftLittleProximal);
     }
 
+    /// <summary>False: the test keys are ignored (remote player in the multiplayer preparation).</summary>
+    [System.NonSerialized] public bool readInput = true;
+
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null || !animator) return;
+        if (!readInput || kb == null || !animator) return;
         animator.SetFloat(speedParam, kb.wKey.isPressed ? 1f : 0f);
         if (kb.vKey.wasPressedThisFrame) firstPerson = !firstPerson;
         if (kb.cKey.wasPressedThisFrame) corrections = !corrections;

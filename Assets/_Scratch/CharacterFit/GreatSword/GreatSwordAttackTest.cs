@@ -112,9 +112,12 @@ public class GreatSwordAttackTest : MonoBehaviour
 
     void OnDestroy() { if (marker) Destroy(marker.gameObject); }
 
+    /// <summary>False: the test keys / mouse are ignored (remote player in the multiplayer preparation).</summary>
+    [System.NonSerialized] public bool readInput = true;
+
     void Update()
     {
-        if (!ready) return;
+        if (!ready || !readInput) return;
         var kb = Keyboard.current; var mouse = Mouse.current;
         if (kb != null && kb.uKey.wasPressedThisFrame) upperBodyWhileRunning = !upperBodyWhileRunning;
         if ((mouse != null && mouse.leftButton.wasPressedThisFrame) || (kb != null && kb.fKey.wasPressedThisFrame)) Attack();
