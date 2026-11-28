@@ -140,6 +140,9 @@ GameObject:
   - component: {fileID: 1056975608956616194}
   - component: {fileID: 1699434290522673370}
   - component: {fileID: 7118494755911792502}
+  - component: {fileID: 2984834222908824114}
+  - component: {fileID: 62262715278747035}
+  - component: {fileID: 6467334156181237350}
   m_Layer: 8
   m_Name: PF_NetPlayer
   m_TagString: Untagged
@@ -367,6 +370,50 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetPlayerLink
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &2984834222908824114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9279a71cbe467d4a963e2a422a65816, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetPlayerState
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &62262715278747035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1205a308fcdf7d54b9ab1c3f5323db3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetHealth
+  ShowTopMostFoldoutHeaderGroup: 1
+  maxHealth: 100
+  explosionDamage: 100
+  respawnDelay: 3
+--- !u!114 &6467334156181237350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 378e6db97254d3e449c29685bda52f79, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetCombat
+  ShowTopMostFoldoutHeaderGroup: 1
+  maxMuzzleDistance: 3.5
+  cooldownTolerance: 0.75
 --- !u!1 &7378981946365991658
 GameObject:
   m_ObjectHideFlags: 0

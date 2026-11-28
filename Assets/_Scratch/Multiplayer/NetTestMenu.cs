@@ -66,7 +66,9 @@ public sealed class NetTestMenu : MonoBehaviour
 
         if (!menuVisible)
         {
-            GUI.Label(new Rect(Screen.width - 420, 8, 410, 22), $"Codigo {service.Code}   Jugadores {players}/{NetSessionService.MaxPlayers}   (F1 menu, Esc raton)");
+            var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.GetComponent<NetHealth>() : null;
+            string life = mine == null ? "" : mine.Dead.Value ? "   MUERTO - reapareces en 3 s" : $"   Vida {mine.Health.Value:0}";
+            GUI.Label(new Rect(Screen.width - 520, 8, 510, 22), $"Codigo {service.Code}   Jugadores {players}/{NetSessionService.MaxPlayers}{life}   (F1 menu, Esc raton, clic dispara)");
             return;
         }
 
@@ -109,7 +111,11 @@ public sealed class NetTestMenu : MonoBehaviour
 
             GUILayout.Label($"<size=18><b>Jugadores: {players}/{NetSessionService.MaxPlayers}</b></size>", Rich());
             foreach (var p in PlayerRegistry.Players.Where(p => p != null && p.isActiveAndEnabled).OrderBy(p => p.PlayerId))
-                GUILayout.Label($"   {p.DisplayName}  - equipo {(p.Team == Towerfall.Gameplay.Team.Red ? "rojo" : "azul")}{(p.IsLocal ? "  (tu)" : "")}");
+            {
+                var h = p.GetComponent<NetHealth>();
+                string hp = h != null ? (h.Dead.Value ? "  MUERTO (reaparece en 3 s)" : $"  vida {h.Health.Value:0}") + $"  muertes {h.Deaths.Value}" : "";
+                GUILayout.Label($"   {p.DisplayName}  - equipo {(p.Team == Towerfall.Gameplay.Team.Red ? "rojo" : "azul")}{(p.IsLocal ? "  (tu)" : "")}{hp}");
+            }
 
             if (nm.IsServer && !started)
             {

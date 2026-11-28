@@ -50,6 +50,11 @@ namespace Towerfall.Player
         public SpawnPlatform LastSpawnPlatform { get; private set; }
         /// <summary>Raised once when the team has no platform left: this player cannot respawn.</summary>
         public event Action<PrototypePlayerController> RespawnImpossible;
+        /// <summary>
+        /// Network play: when someone listens, falling below killY is reported here instead of respawning by itself
+        /// (the host decides the respawn). Nobody listening (default): the original behaviour.
+        /// </summary>
+        public event Action<PrototypePlayerController> FellBelowKillY;
 
         public Vector3 CenterOfMass => transform.position + Vector3.up * (cc != null ? cc.height * 0.5f : 0.9f);
         public bool IsGrounded => cc != null && cc.isGrounded;
@@ -125,7 +130,11 @@ namespace Towerfall.Player
             impulse = Vector3.MoveTowards(impulse, Vector3.zero,
                                           (grounded ? groundImpulseDamping : airImpulseDamping) * dt);
 
-            if (transform.position.y < killY) Respawn();
+            if (transform.position.y < killY)
+            {
+                if (FellBelowKillY != null) FellBelowKillY(this);
+                else Respawn();
+            }
         }
 
         /// <summary>Knockback from explosions (world units per second).</summary>

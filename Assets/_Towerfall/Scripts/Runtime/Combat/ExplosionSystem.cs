@@ -1,4 +1,5 @@
 using Towerfall.Destruction;
+using Towerfall.Multiplayer;
 using Towerfall.Player;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace Towerfall.Combat
         [SerializeField] float maxKnockback = 12f;
 
         public float Radius => radius;
+        public float MaxKnockback => maxKnockback;
         public int Detonations { get; private set; }
 
         /// <summary>
@@ -36,6 +38,13 @@ namespace Towerfall.Combat
         public void Detonate(Vector3 center, float impulseScale)
         {
             Detonations++;
+            // Network play: only the machine with authority (offline or host) damages blocks, pushes players and
+            // raises Detonated; a client only shows the effect (the results come from the host).
+            if (!GameAuthority.HasAuthority)
+            {
+                if (fx != null) fx.Play(center, radius);
+                return;
+            }
             if (authority != null) authority.ApplyExplosion(center, radius, maxDamage);
 
             int n = Physics.OverlapSphereNonAlloc(center, radius, players, playerMask, QueryTriggerInteraction.Ignore);

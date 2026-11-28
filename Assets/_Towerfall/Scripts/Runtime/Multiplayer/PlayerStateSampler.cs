@@ -38,10 +38,14 @@ namespace Towerfall.Multiplayer
         float lastCooldown; bool primed;
 
         public PlayerStateSnapshot Current { get; private set; }
+        /// <summary>True for a player simulated on another machine (its state comes from <see cref="Push"/>).</summary>
+        public bool IsRemote => identity != null && !identity.IsLocal;
+        /// <summary>Number of snapshots received with Push (0: no remote data yet).</summary>
+        public int RemoteUpdates { get; private set; }
 
         void Awake()
         {
-            identity = GetComponent<PlayerIdentity>();
+            if (identity == null) identity = GetComponent<PlayerIdentity>();
             controller = GetComponent<PrototypePlayerController>();
             bazooka = GetComponentInChildren<Bazooka>(true);
             if (cameraPivot == null) { var t = transform.Find("CameraPivot"); if (t != null) cameraPivot = t; }
@@ -67,8 +71,11 @@ namespace Towerfall.Multiplayer
             Current = s;
         }
 
+        /// <summary>A shot made without the Bazooka's input (test bots): counts like a detected shot.</summary>
+        public void NotifyLocalShot() { if (identity.IsLocal) { var s = Current; s.shotSequence++; Current = s; } }
+
         /// <summary>State of a player simulated elsewhere.</summary>
-        public void Push(PlayerStateSnapshot snapshot) { if (!identity.IsLocal) Current = snapshot; }
+        public void Push(PlayerStateSnapshot snapshot) { if (!identity.IsLocal) { Current = snapshot; RemoteUpdates++; } }
 
         /// <summary>Places a remote player's body and aim from the current snapshot (no physics, no input).</summary>
         public void ApplyTransform()

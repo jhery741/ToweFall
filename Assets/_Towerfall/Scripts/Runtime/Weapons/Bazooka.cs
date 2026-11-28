@@ -5,6 +5,17 @@ using UnityEngine.InputSystem;
 namespace Towerfall.Weapons
 {
     /// <summary>
+    /// Optional receiver of the bazooka's shots (network play): the bazooka still reads the input, checks the cooldown
+    /// and computes the shot exactly as before, but hands it over instead of firing locally.
+    /// </summary>
+    public interface IBazookaFireRouter
+    {
+        void RouteShot(Bazooka bazooka, Vector3 origin, Vector3 direction);
+        /// <summary>The muzzle is behind cover: the rocket explodes at <paramref name="point"/> at once.</summary>
+        void RouteBlocked(Bazooka bazooka, Vector3 point);
+    }
+
+    /// <summary>
     /// Prototype bazooka. Aims at the crosshair (camera centre) and fires a pooled rocket from the
     /// muzzle. If the muzzle is inside a wall, the rocket detonates at the wall immediately.
     /// In multiplayer this becomes a "fire" request validated by the server.
@@ -23,6 +34,19 @@ namespace Towerfall.Weapons
         bool lockedLastFrame;
 
         public float CooldownLeft => Mathf.Max(0f, nextFire - Time.time);
+        public float Cooldown => cooldown;
+        public Transform Muzzle => muzzle;
+        public Camera AimCamera => aimCamera;
+
+        /// <summary>Projectile pool (settable at run time: a network-spawned player cannot reference the scene's pool).</summary>
+        public ProjectilePool Projectiles
+        {
+            get => projectiles;
+            set { projectiles = value; aimMask = projectiles != null ? projectiles.HitMask.value & ~LayerMask.GetMask("Player") : ~0; }
+        }
+
+        /// <summary>Null (default): fire locally, as always. Set: the shot is handed to the router.</summary>
+        public IBazookaFireRouter Router { get; set; }
 
         void Awake()
         {
@@ -53,12 +77,15 @@ namespace Towerfall.Weapons
             Vector3 origin = muzzle.position;
             if (Physics.Linecast(aimCamera.transform.position, origin, out var blocked, aimMask, QueryTriggerInteraction.Ignore))
             {
-                projectiles.Explosions.Detonate(blocked.point + blocked.normal * 0.1f);
+                Vector3 at = blocked.point + blocked.normal * 0.1f;
+                if (Router != null) Router.RouteBlocked(this, at);
+                else projectiles.Explosions.Detonate(at);
                 return;
             }
 
             Vector3 dir = target - origin;
             if (dir.sqrMagnitude < 0.01f) dir = aimCamera.transform.forward;
+            if (Router != null) { Router.RouteShot(this, origin, dir); return; }
             projectiles.Fire(origin, dir, transform.root);
         }
     }

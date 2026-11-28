@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Towerfall.Multiplayer;
 using Towerfall.Weapons;
 using UnityEngine;
 
@@ -164,9 +165,15 @@ namespace Towerfall.Player.Visual
             animator.SetLayerWeight(fireLayerIndex, fireWeight);
         }
 
+        PlayerStateSampler remoteSource; bool remoteSearched; int lastRemoteShot = int.MinValue;
+
         Snapshot Read()
         {
             var s = new Snapshot { connected = player != null };
+            // Network play: a player simulated on another machine has its controller switched off; its state arrives
+            // through PlayerStateSampler (pushed by the network layer). Offline / local player: unchanged.
+            if (!remoteSearched && player != null) { remoteSource = player.GetComponent<PlayerStateSampler>(); remoteSearched = true; }
+            if (remoteSource != null && remoteSource.IsRemote && remoteSource.RemoteUpdates > 0) return ReadRemote(s, remoteSource.Current);
             if (player != null)
             {
                 s.velocity = player.Velocity;
@@ -201,6 +208,32 @@ namespace Towerfall.Player.Visual
         }
 
         /// <summary>Pitch of a camera pivot in degrees, positive when looking up (the controller uses + = down).</summary>
+        Snapshot ReadRemote(Snapshot s, PlayerStateSnapshot r)
+        {
+            s.velocity = r.velocity;
+            s.horizontalSpeed = new Vector2(r.velocity.x, r.velocity.z).magnitude;
+            s.grounded = r.grounded;
+            s.lifeState = r.presence == PlayerPresence.WaitingForSpawn ? PrototypePlayerController.LifeState.WaitingForSpawn
+                        : r.presence == PlayerPresence.NoSpawnsLeft ? PrototypePlayerController.LifeState.NoSpawnsLeft
+                        : PrototypePlayerController.LifeState.Active;
+            bool alive = s.lifeState == PrototypePlayerController.LifeState.Active;
+            moving = alive && (moving ? s.horizontalSpeed > moveThresholds.y : s.horizontalSpeed > moveThresholds.x);
+            s.moving = moving;
+            float target = runClipSpeed > 0f ? Mathf.Clamp(s.horizontalSpeed / runClipSpeed, runMultiplierRange.x, runMultiplierRange.y) : 1f;
+            runMultiplier = runMultiplierSharpness > 0f && moving ? Mathf.Lerp(runMultiplier, target, 1f - Mathf.Exp(-runMultiplierSharpness * Time.deltaTime)) : target;
+            s.runMultiplier = runMultiplier;
+            s.aimPitch = r.aimPitch;
+            if (lastRemoteShot == int.MinValue) lastRemoteShot = r.shotSequence;          // never a shot on the first reading
+            else if (r.shotSequence != lastRemoteShot)
+            {
+                lastRemoteShot = r.shotSequence;
+                s.firedThisFrame = true;
+                ShotsDetected++; LastShotFrame = Time.frameCount; lastShotTime = Time.time;
+            }
+            s.aiming = alive && Time.time - lastShotTime < aimHoldTime;
+            return s;
+        }
+
         public static float SignedPitchUp(Quaternion localRotation)
         {
             float x = localRotation.eulerAngles.x;
