@@ -19,17 +19,31 @@ namespace Towerfall.EditorTools.RedTower
         public string Prefix { get; private set; }   // "Red" / "Blue": Red_Island, Blue_Tower, ...
         public Vector3 Center { get; private set; }
         public float Yaw { get; private set; }
+        /// <summary>Layout of the tower placed here (Specs.Original for the original towers).</summary>
+        public RedTowerLayout.Spec Spec { get; private set; } = RedTowerLayout.Specs.Original;
+        /// <summary>Local x of the tower axis (20 for the original tower, 16 for the definitive one).</summary>
+        public float LocalCenterX => Spec.CenterX;
 
         public static readonly TowerPlacement Red = new() { Team = Team.Red, Prefix = "Red", Center = Vector3.zero, Yaw = 0f };
         public static readonly TowerPlacement Blue = new() { Team = Team.Blue, Prefix = "Blue", Center = new Vector3(0f, 0f, -90f), Yaw = 180f };
 
         public static TowerPlacement For(Team team) => team == Team.Blue ? Blue : Red;
 
+        /// <summary>
+        /// TwinTowers_Definitivo: the narrower towers on the world x = 0 axis, 100 units of free space
+        /// between the facing floor-5/6 facades (red z -23, blue z -123; lower facades 106 apart).
+        /// </summary>
+        public static readonly TowerPlacement RedDefinitive = new() { Team = Team.Red, Prefix = "Red", Center = Vector3.zero, Yaw = 0f, Spec = RedTowerLayout.Specs.Definitive };
+        public static readonly TowerPlacement BlueDefinitive = new() { Team = Team.Blue, Prefix = "Blue", Center = new Vector3(0f, 0f, DefinitiveBlueZ), Yaw = 180f, Spec = RedTowerLayout.Specs.Definitive };
+        /// <summary>Blue tower centre z in TwinTowers_Definitivo: upper facades at -23 and -23 - 100.</summary>
+        public const float DefinitiveBlueZ = -146f;
+
         /// <summary>Local tower coordinates -> world.</summary>
         public Vector3 ToWorld(Vector3 local)
         {
-            if (Yaw == 0f) return local + new Vector3(Center.x - 20f, Center.y, Center.z - 20f);   // red: exactly local + (-20, 0, -20)
-            return new Vector3(Center.x - (local.x - 20f), Center.y + local.y, Center.z - (local.z - 20f));
+            float cx = Spec.CenterX;   // 20 (original) -> exactly as before
+            if (Yaw == 0f) return local + new Vector3(Center.x - cx, Center.y, Center.z - 20f);   // red: exactly local + (-20, 0, -20)
+            return new Vector3(Center.x - (local.x - cx), Center.y + local.y, Center.z - (local.z - 20f));
         }
 
         public Quaternion Rotation(float localYaw) => Quaternion.Euler(0f, localYaw + Yaw, 0f);

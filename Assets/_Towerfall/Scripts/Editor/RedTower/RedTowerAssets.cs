@@ -21,6 +21,32 @@ namespace Towerfall.EditorTools.RedTower
         public const string MeshDir = ArtDir + "/Meshes";
         public const string PrefabDir = TowerfallMapAssets.Root + "/Prefabs/RedTower";
 
+        // Definitive asset set (TwinTowers_Definitivo): own folders, every asset named TT_ (the original
+        // RT_ assets are never rewritten while it is built). Toy plastic bricks: see EnsureAllDefinitive.
+        public const string TTArtDir = TowerfallMapAssets.Root + "/Art/TwinTowersDefinitivo";
+        public const string TTMatDir = TTArtDir + "/Materials";
+        public const string TTTexDir = TTArtDir + "/Textures";
+        public const string TTMeshDir = TTArtDir + "/Meshes";
+        public const string TTPrefabDir = TowerfallMapAssets.Root + "/Prefabs/TwinTowersDefinitivo";
+        public const string TTDataDir = "Assets/_Towerfall/Data/TwinTowersDefinitivo";
+
+        static bool tt;   // the definitive (TT_) set is being built
+        static string CurMatDir => tt ? TTMatDir : MatDir;
+        static string CurTexDir => tt ? TTTexDir : TexDir;
+        static string CurMeshDir => tt ? TTMeshDir : MeshDir;
+        static string CurPrefabDir => tt ? TTPrefabDir : PrefabDir;
+
+        /// <summary>Asset name in the set being built: identity for the original set, TT_ prefix for the definitive one.</summary>
+        static string Map(string name)
+        {
+            if (!tt) return name;
+            if (name.StartsWith("M_RT_")) return "M_TT_" + name.Substring(5);
+            if (name.StartsWith("T_RT_")) return "T_TT_" + name.Substring(5);
+            if (name.StartsWith("T_")) return "T_TT_" + name.Substring(2);
+            if (name.StartsWith("RT_")) return "TT_" + name.Substring(3);
+            return "TT_" + name;
+        }
+
         /// <summary>
         /// Team colours. Everything else (stone, bronze, gold, wood, terracotta, island) is neutral
         /// and shared, so the blue tower only needs <see cref="Blue"/> to get its own accents.
@@ -225,6 +251,223 @@ namespace Towerfall.EditorTools.RedTower
             return (mat, span, end);
         }
 
+        // ================================================================ definitive set: toy plastic bricks
+
+        /// <summary>
+        /// The definitive (TT_) set for TwinTowers_Definitivo: the same prefab keys and sizes as the original
+        /// set (plus 4 x 2 slabs and corner blocks), built as moulded plastic toy bricks. Walls, columns,
+        /// cornices, plinth, balustrades and pyramid share ONE grey-scale atlas (staggered bricks with
+        /// grooves and bevels on the vertical faces, round studs on the horizontal faces) tinted per
+        /// material, on box meshes with real-size UVs (same brick size on every piece; 24 vertices, one
+        /// material per piece, exactly like the original cubes). Floors and stairs are plastic tiles.
+        /// The island reuses the ORIGINAL island prefabs (design and materials kept).
+        /// </summary>
+        public static Dictionary<string, GameObject> EnsureAllDefinitive(int blockLayer, int generatorLayer, TeamPalette palette)
+        {
+            tt = true;
+            try { return EnsurePlastic(blockLayer, generatorLayer, palette ?? Red); }
+            finally { tt = false; }
+        }
+
+        // Toy palette: four light/medium greys for the walls (mixed like a real brick build), sand corner
+        // blocks and columns, tan balustrades, dark grey trims, yellow details; team colours unchanged.
+        static readonly Color PWallA = Hex(0xA4A6AE), PWallB = Hex(0x8E8F99), PWallC = Hex(0xB0A9A6), PWallD = Hex(0x7C7B86),
+                              PSand = Hex(0xC9B48A), PTan = Hex(0xDCCDA8), PDark = Hex(0x4A4954), PRoof = Hex(0x3E3D48),
+                              PYellow = Hex(0xE8B828), PBrown = Hex(0x7A4A2E);
+        const float PlasticSmooth = 0.55f;
+
+        static Dictionary<string, GameObject> EnsurePlastic(int blockLayer, int generatorLayer, TeamPalette team)
+        {
+            foreach (var d in new[] { CurMatDir, CurTexDir, CurMeshDir, CurPrefabDir }) EnsureFolder(d);
+            var cube = AssetDatabase.LoadAssetAtPath<Mesh>(TowerfallMapAssets.MeshDir + "/Block_Cube.asset");
+            var octa = AssetDatabase.LoadAssetAtPath<Mesh>(TowerfallMapAssets.MeshDir + "/Crystal_Octahedron.asset");
+            if (cube == null || octa == null)
+                throw new InvalidOperationException("Map meshes not found. Run Towerfall > Build Map once first.");
+            string sfx = team == Red ? "" : "_" + team.Name;
+            string N(string key) => TeamKeys.Contains(key) ? key + sfx : key;
+            string t = team.Name;
+
+            // ---------------------------------------------------------------- materials
+            var atlas = Tex("T_PlasticAtlas", PlasticAtlas(), mips: true, width: 128);
+            Material P(string name, Color c, float smooth = PlasticSmooth, Color? emission = null) => Mat(name, atlas, c, smooth, emission: emission);
+            var mWallA = P("M_RT_Wall_A", PWallA);
+            var mWallB = P("M_RT_Wall_B", PWallB);
+            var mWallC = P("M_RT_Wall_C", PWallC);
+            var mWallD = P("M_RT_Wall_D", PWallD);
+            var mQuoin = P("M_RT_Wall_Quoin", PSand);
+            var mHalf = P("M_RT_Wall_Half", PWallB);
+            var mBasalt = P("M_RT_Basalt", PDark);
+            var mBalustrade = P("M_RT_Balustrade", PTan);
+            var mColumn = P("M_RT_Column", PSand);
+            var mRoof = P("M_RT_Roof", PRoof);
+            var mRoofGold = P("M_RT_Roof_Gold", PYellow, 0.65f, new Color(0.30f, 0.20f, 0.05f));
+            var mBalcony = P("M_RT_Balcony", PBrown);
+            var mFloorA = Mat("M_RT_Floor_A", Tex("T_Floor", PlasticTiles(64, Hex(0xC9693E), Hex(0xD9C49A)), mips: true), smoothness: 0.5f);
+            var mFloorB = Mat("M_RT_Floor_B", Tex("T_Floor_B", PlasticTiles(64, Hex(0x9E4A2E), Hex(0xB89A72)), mips: true), smoothness: 0.5f);
+            var mFloorDark = Mat("M_RT_Floor_Dark", Tex("T_Floor_Dark", PlasticTiles(64, Hex(0x5A586E), Hex(0x4C4A5E)), mips: true), smoothness: 0.5f);
+            var mStair = Mat("M_RT_Stair", Tex("T_Stair", PlasticTiles(32, Hex(0xD3BF92), Hex(0xC2AD80)), mips: true), smoothness: 0.5f);
+            var mWood = Mat("M_RT_Wood", Tex("T_Wood", Planks(32, Wood, Hex(0x3A160E))), smoothness: 0.4f);
+            var mGold = Mat("M_RT_Gold", null, PYellow, smoothness: 0.7f, emission: new Color(0.18f, 0.12f, 0.03f));
+            var mCapital = Mat("M_RT_Capital", null, PYellow, smoothness: 0.6f);
+            var mBronze = Mat("M_RT_Bronze", null, Hex(0xC8962E), smoothness: 0.6f);
+            var mPlainDark = Mat("M_RT_PlainDark", null, PDark, smoothness: PlasticSmooth);
+            var mWhite = Mat("M_RT_White", null, new Color(0.95f, 0.93f, 0.90f), emission: new Color(0.15f, 0.15f, 0.15f));
+            var texGlass = Tex("T_Glass", Leaded(32, new Color(1f, 0.82f, 0.52f, 0.35f), new Color(0.85f, 0.65f, 0.25f, 1f), null, false));
+            var mGlass = Mat("M_RT_Glass", texGlass, smoothness: 0.92f, transparent: true, emission: new Color(0.22f, 0.15f, 0.06f), emissionMap: true);
+
+            var mColumnBase = P($"M_RT_{t}_ColumnBase", team.Primary);
+            var mCornice = P($"M_RT_{t}_Cornice", team.Primary, emission: Scale(team.Primary, 0.08f));
+            var mRoofTeam = P($"M_RT_{t}_Roof", team.Bright, emission: Scale(team.Primary, 0.3f));
+            var mTeamCap = P($"M_RT_{t}_Accent", team.Bright, emission: Scale(team.Primary, 0.2f));
+            var mBorder = Mat($"M_RT_{t}_FloorBorder", Tex($"T_RT_{t}_FloorBorder", PlasticTiles(64, team.Primary, Hex(0xD9A92C)), mips: true), smoothness: 0.5f);
+            var mArch = Mat($"M_RT_{t}_Arch", Tex($"T_RT_{t}_Arch", ArchVoussoirs(64, team.Primary, PSand, PYellow, PDark)), smoothness: 0.5f);
+            var texStained = Tex($"T_RT_{t}_StainedGlass", Leaded(32, WithAlpha(team.Primary, 0.82f), new Color(0.85f, 0.62f, 0.22f, 1f), WithAlpha(team.Secondary, 0.82f), true));
+            var mStained = Mat($"M_RT_{t}_StainedGlass", texStained, smoothness: 0.85f, transparent: true, emission: team.Glow, emissionMap: true);
+            var mFlame = Mat($"M_RT_{t}_Flame", null, Color.Lerp(team.Bright, Color.white, 0.2f), smoothness: 0.8f, emission: team.Glow * 2f);
+            var mBanner = Mat($"M_RT_{t}_Banner", Tex($"T_RT_{t}_Banner", Banner(32, 64, team.Primary, team.Dark, Gold)), emission: Scale(team.Primary, 0.15f));
+            var mFlag = Mat($"M_RT_{t}_Flag", null, team.Primary, smoothness: 0.5f, emission: Scale(team.Primary, 0.3f));
+            var mSpawnerCore = Mat($"M_RT_{t}_SpawnerCore", null, team.Primary, smoothness: 0.8f, emission: team.Glow * 0.4f);
+            var archMesh = SaveMesh("RT_Arch", BuildArch(16));
+
+            // ---------------------------------------------------------------- prefabs
+            var p = new Dictionary<string, GameObject>();
+            void Plastic(string key, Material m) =>
+                p[key] = MeshPrefab("RT_" + N(key), AtlasBox(RedTowerParts.Sizes[key]), new[] { m }, Vector3.one, blockLayer, true);
+            void Box(string key, Material m, bool shadows = true) =>
+                p[key] = MeshPrefab("RT_" + N(key), cube, new[] { m }, RedTowerParts.Sizes[key], blockLayer, shadows);
+
+            Plastic("WallA", mWallA);
+            Plastic("WallB", mWallB);
+            Plastic("WallC", mWallC);
+            Plastic("WallD", mWallD);
+            Plastic("WallQuoin", mQuoin);
+            Plastic("WallHalf", mHalf);
+            Plastic("WallHalfQuoin", mQuoin);
+            Plastic("Column", mColumn);
+            Plastic("ColumnHalf", mColumn);
+            Plastic("ColumnBase", mColumnBase);
+            Plastic("ColumnRed", mTeamCap);
+            Plastic("Cornice", mCornice);
+            Plastic("Plinth", mBasalt);
+            Plastic("RoofBlock", mRoof);
+            Plastic("RoofBlockRed", mRoofTeam);
+            Plastic("RoofBlockGold", mRoofGold);
+            Plastic("Balcony", mBalcony);
+            Plastic("Balustrade", mBalustrade);
+            Plastic("BalustradeEnd", mBalustrade);
+            Box("FloorA", mFloorA);
+            Box("FloorB", mFloorB);
+            Box("FloorDark", mFloorDark);
+            Box("FloorBorder", mBorder);
+            Box("StairStep4", mStair);
+            Box("Bearing", mFloorDark);
+            Box("BearingStrip", mFloorDark);
+            Box("Glass", mGlass, shadows: false);
+            Box("StainedGlass", mStained, shadows: false);
+            Box("Capital", mCapital);
+            Box("Banner", mBanner);
+            foreach (var key in new[] { "IslandTop", "IslandRock1", "IslandRock2", "IslandRock4", "AnchorRock" })
+                p[key] = Load($"{PrefabDir}/RT_{key}.prefab");   // original island, unchanged
+            // 4 x 2 slabs: one box mesh with world-unit UVs (one texture tile per 2 x 2 units, as two tiles).
+            var slabMesh = SaveMesh("RT_Slab_4x2", WorldUvBox(RedTowerParts.Sizes["FloorA_4x2"]));
+            foreach (var (key, m) in new[] { ("FloorA", mFloorA), ("FloorB", mFloorB), ("FloorDark", mFloorDark), ("FloorBorder", mBorder) })
+                p[key + "_4x2"] = MeshPrefab("RT_" + N(key) + "_4x2", slabMesh, new[] { m }, Vector3.one, blockLayer, true);
+            p["Arch"] = MeshPrefab("RT_" + N("Arch"), archMesh, new[] { mArch }, Vector3.one, blockLayer, true);
+            p["Corbel"] = CorbelPrefab(cube, mPlainDark, blockLayer);
+            p["Flag"] = FlagPrefab(cube, mWood, mFlag, mWhite, mGold, blockLayer, "RT_" + N("Flag"));
+            p["Flame"] = MeshPrefab("RT_" + N("Flame"), octa, new[] { mFlame }, new Vector3(0.5f, 0.6f, 0.5f), blockLayer, false);
+            p["Ladder"] = LadderPrefab(cube, mWood, blockLayer);
+            EnsureFolder(TTDataDir);
+            p["Spawner"] = RedTowerSpawners.Prefab(CurPrefabDir, cube, mPlainDark, mBronze, mFloorDark, mSpawnerCore,
+                                                   team == Blue ? Towerfall.Gameplay.Team.Blue : Towerfall.Gameplay.Team.Red,
+                                                   generatorLayer, TTDataDir + "/PM_TT_Spawner.asset", "TT_");
+            p["Torch"] = Load(TowerfallMapAssets.PropDir + "/Torch.prefab");
+            AssetDatabase.SaveAssets();
+            return p;
+        }
+
+        /// <summary>
+        /// Box of the given size, centred, with atlas UVs in real units: vertical faces map to the brick
+        /// half of the atlas (u 0..0.5 = 2 units), horizontal faces to the stud half (u 0.5..1). Every face
+        /// of every piece is at most 2 x 2 units, so no wrapping is ever needed. One mesh per size.
+        /// </summary>
+        static Mesh AtlasBox(Vector3 size)
+        {
+            string F(float v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            string name = $"RT_PBox_{F(size.x)}x{F(size.y)}x{F(size.z)}";
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            Vector3 h = size * 0.5f;
+            void Face(Vector3 normal, Vector3 u, Vector3 w, float lu, float lw, float offset, float u0)
+            {
+                int i = v.Count;
+                Vector3 c = normal * offset;
+                Vector3 a = u * (lu * 0.5f), b = w * (lw * 0.5f);
+                v.Add(c - a - b); v.Add(c + a - b); v.Add(c + a + b); v.Add(c - a + b);
+                for (int k = 0; k < 4; k++) n.Add(normal);
+                float du = lu / 4f, dv = lw / 2f;
+                uv.Add(new Vector2(u0, 0f)); uv.Add(new Vector2(u0 + du, 0f)); uv.Add(new Vector2(u0 + du, dv)); uv.Add(new Vector2(u0, dv));
+                AddTri(tris, v, normal, i, i + 1, i + 2);
+                AddTri(tris, v, normal, i, i + 2, i + 3);
+            }
+            Face(Vector3.up, Vector3.right, Vector3.forward, size.x, size.z, h.y, 0.5f);
+            Face(Vector3.down, Vector3.right, Vector3.forward, size.x, size.z, h.y, 0.5f);
+            Face(Vector3.right, Vector3.forward, Vector3.up, size.z, size.y, h.x, 0f);
+            Face(Vector3.left, Vector3.forward, Vector3.up, size.z, size.y, h.x, 0f);
+            Face(Vector3.forward, Vector3.right, Vector3.up, size.x, size.y, h.z, 0f);
+            Face(Vector3.back, Vector3.right, Vector3.up, size.x, size.y, h.z, 0f);
+            var mesh = new Mesh();
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            return SaveMesh(name, mesh);
+        }
+
+        // ------------------------------------------------------------ plastic bridge
+
+        /// <summary>Materials of the TwinTowers_Definitivo bridge (TT_ set, toy plastic).</summary>
+        public sealed class PlasticBridgeMaterials
+        {
+            public Material DeckTop, DeckSide, ReservedTop, Rail, Cap, Girder;
+        }
+
+        public static PlasticBridgeMaterials EnsurePlasticBridgeMaterials()
+        {
+            tt = true;
+            try
+            {
+                foreach (var d in new[] { CurMatDir, CurTexDir, CurMeshDir }) EnsureFolder(d);
+                var studs = Tex("T_Bridge_Studs", StudTile(64), mips: true);
+                var bricks = Tex("T_Bridge_Bricks", BrickTile(64), mips: true);
+                var reserved = Tex("T_Bridge_Reserved", ReservedZone(80), mips: true);
+                var set = new PlasticBridgeMaterials
+                {
+                    DeckTop = Mat("M_RT_Bridge_Deck", studs, Hex(0x9C9AA6), PlasticSmooth),
+                    DeckSide = Mat("M_RT_Bridge_Side", bricks, PWallD, PlasticSmooth),
+                    ReservedTop = Mat("M_RT_Bridge_Reserved", reserved, Color.white, 0.5f),
+                    Rail = Mat("M_RT_Bridge_Rail", null, PTan, 0.6f),
+                    Cap = Mat("M_RT_Bridge_Cap", null, PYellow, 0.65f, emission: new Color(0.12f, 0.08f, 0.02f)),
+                    Girder = Mat("M_RT_Bridge_Girder", null, PDark, PlasticSmooth),
+                };
+                AssetDatabase.SaveAssets();
+                return set;
+            }
+            finally { tt = false; }
+        }
+
+        /// <summary>Saves a mesh in the definitive (TT_) mesh folder (name RT_x -> TT_x).</summary>
+        public static Mesh SaveDefinitiveMesh(string name, Mesh mesh)
+        {
+            tt = true;
+            try { EnsureFolder(TTMeshDir); return SaveMesh(name, mesh); }
+            finally { tt = false; }
+        }
+
         /// <summary>Box of the given size centred on the origin; UV = world units / 2 on every face.</summary>
         static Mesh WorldUvBox(Vector3 size)
         {
@@ -284,7 +527,7 @@ namespace Towerfall.EditorTools.RedTower
             mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             go.AddComponent<BoxCollider>();   // fits the mesh bounds
             go.transform.localScale = scale;
-            return SavePrefab(go, $"{PrefabDir}/{name}.prefab");
+            return SavePrefab(go, $"{CurPrefabDir}/{Map(name)}.prefab");
         }
 
         /// <summary>Stepped corbel: 1 wide, 1.5 high, 3 deep (the deep side along local +z... -z is the wall).</summary>
@@ -297,7 +540,7 @@ namespace Towerfall.EditorTools.RedTower
             // builder places yaw 0 corbels with the wall at +z, so the lower block sits at +z).
             Part(root, cube, mat, "Bar", new Vector3(0f, 0.375f, 0f), new Vector3(1f, 0.75f, 3f), layer);
             Part(root, cube, mat, "Step", new Vector3(0f, -0.375f, 0.75f), new Vector3(0.9f, 0.75f, 1.5f), layer);
-            return SavePrefab(root, $"{PrefabDir}/RT_Corbel.prefab");
+            return SavePrefab(root, $"{CurPrefabDir}/{Map("RT_Corbel")}.prefab");
         }
 
         /// <summary>
@@ -319,7 +562,7 @@ namespace Towerfall.EditorTools.RedTower
             var d2 = Part(root, cube, red, "DiamondInner", new Vector3(-0.25f, 1.6f, 0f) * k, new Vector3(0.75f, 0.75f, 0.14f) * k, layer);
             var d3 = Part(root, cube, white, "Dot", new Vector3(-0.25f, 1.6f, 0f) * k, new Vector3(0.28f, 0.28f, 0.16f) * k, layer);
             foreach (var d in new[] { d1, d2, d3 }) d.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            return SavePrefab(root, $"{PrefabDir}/{name}.prefab");
+            return SavePrefab(root, $"{CurPrefabDir}/{Map(name)}.prefab");
         }
 
         /// <summary>
@@ -348,7 +591,7 @@ namespace Towerfall.EditorTools.RedTower
                 var rail = Part(root, cube, wood, z < 0 ? "Rail_L" : "Rail_R", new Vector3(0f, 0f, z), new Vector3(len, 0.16f, 0.16f), layer);
                 rail.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
             }
-            return SavePrefab(root, $"{PrefabDir}/RT_Ladder.prefab");
+            return SavePrefab(root, $"{CurPrefabDir}/{Map("RT_Ladder")}.prefab");
         }
 
         static GameObject Part(GameObject root, Mesh mesh, Material mat, string name, Vector3 pos, Vector3 scale, int layer)
@@ -382,7 +625,8 @@ namespace Towerfall.EditorTools.RedTower
                             bool transparent = false, Color? emission = null, bool emissionMap = false, Vector2? tiling = null)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? throw new InvalidOperationException("URP Lit not found");
-            string path = $"{MatDir}/{name}.mat";
+            name = Map(name);
+            string path = $"{CurMatDir}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
             else m.shader = shader;
@@ -435,21 +679,23 @@ namespace Towerfall.EditorTools.RedTower
 
         // ------------------------------------------------------------ textures
 
-        static Texture2D Tex(string name, Color[] pixels)
+        static Texture2D Tex(string name, Color[] pixels, bool mips = false, int width = 0)
         {
             int size = (int)Mathf.Sqrt(pixels.Length);
             int w = size, h = size;
-            if (w * h != pixels.Length) { w = 32; h = pixels.Length / 32; }   // banner (32 x 64)
+            if (width > 0) { w = width; h = pixels.Length / width; }
+            else if (w * h != pixels.Length) { w = 32; h = pixels.Length / 32; }   // banner (32 x 64)
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
             t.SetPixels(pixels);
             t.Apply();
-            string path = $"{TexDir}/{name}.png";
+            name = Map(name);
+            string path = $"{CurTexDir}/{name}.png";
             File.WriteAllBytes(path, t.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(t);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.filterMode = FilterMode.Point;
-            imp.mipmapEnabled = false;
+            imp.mipmapEnabled = mips;   // definitive set: mipmaps keep the thin grooves calm at a distance
             imp.alphaIsTransparency = true;
             imp.textureCompression = TextureImporterCompression.Uncompressed;
             imp.wrapMode = TextureWrapMode.Repeat;
@@ -466,6 +712,108 @@ namespace Towerfall.EditorTools.RedTower
         /// Optional accents (deterministic per brick): a share of bricks takes one of the accent
         /// colours, and a smaller share gets a thin gold vein across its middle.
         /// </summary>
+        // ------------------------------------------------------- toy plastic textures
+
+        // Grey-scale values (tinted by the material colour): flat moulded face, dark groove between
+        // bricks, light bevel on the top/left edge of each brick, darker bevel on the bottom/right edge.
+        const float PFace = 0.88f, PGroove = 0.42f, PLight = 1f, PLightSide = 0.96f, PShadow = 0.72f, PShadowSide = 0.76f;
+
+        /// <summary>Bricks of 1 x 0.5 units (32 x 16 px), staggered, on a 2 x 2 unit tile (64 x 64 px).</summary>
+        static float BrickValue(int x, int y)
+        {
+            int row = y / 16, off = (row % 2) * 16;
+            int xs = (x + off) % 64, bx = xs % 32, by = y % 16;
+            if (by == 0 || bx == 0) return PGroove;
+            if (by == 15) return PLight;
+            if (bx == 1) return PLightSide;
+            if (by == 1) return PShadow;
+            if (bx == 31) return PShadowSide;
+            int brick = row * 4 + ((x + off) % 64) / 32;
+            return PFace + 0.02f * (Noise(brick, 3, 919) - 0.5f);   // moulded parts: almost uniform
+        }
+
+        /// <summary>
+        /// Plate with round studs every 0.5 units (16 px) on a 2 x 2 unit tile: lit top, light rim towards
+        /// the upper left, shadow rim and a short drop shadow towards the lower right; groove on the tile edge.
+        /// </summary>
+        static float StudValue(int x, int y)
+        {
+            if (x % 64 == 0 || y % 64 == 0) return PGroove + 0.1f;
+            float dx = (x % 16) - 7.5f, dy = (y % 16) - 7.5f;
+            float d = Mathf.Sqrt(dx * dx + dy * dy);
+            const float r = 4.6f;
+            if (d <= r) return 0.93f + 0.07f * Mathf.Clamp((-dx + dy) / (r * 1.414f), -1f, 1f);
+            if (d <= r + 1.2f) return (dx - dy) > 0f ? 0.6f : 0.99f;
+            if (d <= r + 2.8f && dx > 0f && dy < 0f) return 0.76f;
+            return 0.85f;
+        }
+
+        static Color Grey(float g) => new(g, g, g, 1f);
+
+        /// <summary>128 x 64 atlas: bricks (u 0..0.5) and studs (u 0.5..1), each 2 x 2 units.</summary>
+        static Color[] PlasticAtlas()
+        {
+            const int w = 128, h = 64;
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                px[y * w + x] = Grey(x < 64 ? BrickValue(x, y) : StudValue(x - 64, y));
+            return px;
+        }
+
+        static Color[] BrickTile(int size)
+        {
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) px[y * size + x] = Grey(BrickValue(x, y));
+            return px;
+        }
+
+        static Color[] StudTile(int size)
+        {
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) px[y * size + x] = Grey(StudValue(x, y));
+            return px;
+        }
+
+        /// <summary>Smooth plastic floor tiles, 1 x 1 unit each, two colours in a checker, grooves and bevels.</summary>
+        static Color[] PlasticTiles(int size, Color a, Color b)
+        {
+            var px = new Color[size * size];
+            int cell = size / 2;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int cx = x / cell, cy = y / cell, lx = x % cell, ly = y % cell;
+                var c = (cx + cy) % 2 == 0 ? a : b;
+                float k = lx == 0 || ly == 0 ? 0.55f : ly == cell - 1 || lx == 1 ? 1.08f : ly == 1 || lx == cell - 1 ? 0.86f : 1f;
+                px[y * size + x] = Shade(c, k);
+            }
+            return px;
+        }
+
+        /// <summary>
+        /// Reserved 10 x 10 square in the middle of the bridge (one tile over the whole square, 8 px per
+        /// unit): smooth light build plate with a faint 1-unit grid, a yellow border and dark corner marks.
+        /// </summary>
+        static Color[] ReservedZone(int size)
+        {
+            var px = new Color[size * size];
+            Color plate = Hex(0xC9C3B6), grid = Hex(0xB3AD9F), border = Hex(0xE8B828), mark = Hex(0x3A3944);
+            int ppu = size / 10;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int e = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - 1 - x, size - 1 - y));
+                bool corner = (x < 2 * ppu || x >= size - 2 * ppu) && (y < 2 * ppu || y >= size - 2 * ppu);
+                Color c = e == 0 ? Shade(border, 0.6f)
+                        : e < ppu / 2 ? border
+                        : corner && e < ppu ? mark
+                        : (x % ppu == 0 || y % ppu == 0) ? grid : plate;
+                px[y * size + x] = c;
+            }
+            return px;
+        }
+
         static Color[] Bricks(int size, int rows, int cols, Color brick, Color mortar, int seed,
                               Color[] accents = null, float accentChance = 0f, Color vein = default, float veinChance = 0f)
         {
@@ -640,8 +988,9 @@ namespace Towerfall.EditorTools.RedTower
 
         static Mesh SaveMesh(string name, Mesh mesh)
         {
+            name = Map(name);
             mesh.name = name;
-            string path = $"{MeshDir}/{name}.asset";
+            string path = $"{CurMeshDir}/{name}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing == null) { AssetDatabase.CreateAsset(mesh, path); return mesh; }
             EditorUtility.CopySerialized(mesh, existing);

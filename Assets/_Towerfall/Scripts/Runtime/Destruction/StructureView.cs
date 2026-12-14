@@ -32,6 +32,49 @@ namespace Towerfall.Destruction
             if (debrisLayer < 0) Debug.LogError("[Towerfall] Layer 'Debris' is missing.");
         }
 
+        // ------------------------------------------------------------------ 2026-12-12: explosions break loose pieces
+        // A section that lost its support (and the pieces lying on the ground after it fell) is no longer part of the
+        // destruction graph, so the explosions did not touch it. Now every explosion shown on this machine (rockets, bombs,
+        // mines, meteors; host and clients alike, the sections are local physics on every machine) breaks the loose pieces
+        // inside its radius into debris, exactly like a destroyed block; a section left without pieces ends.
+
+        void OnEnable() => Towerfall.Combat.ExplosionSystem.EffectShown += OnExplosionShown;
+        void OnDisable() => Towerfall.Combat.ExplosionSystem.EffectShown -= OnExplosionShown;
+        void OnExplosionShown(Vector3 center, float radius) => BreakLoose(center, radius);
+
+        readonly Collider[] looseHits = new Collider[512];
+        public int LoosePiecesBroken { get; private set; }
+
+        /// <summary>Breaks the pieces of detached sections inside the sphere; returns how many.</summary>
+        public int BreakLoose(Vector3 center, float radius)
+        {
+            if (debrisLayer < 0 || radius <= 0f) return 0;
+            int n = Physics.OverlapSphereNonAlloc(center, radius, looseHits, 1 << debrisLayer, QueryTriggerInteraction.Ignore);
+            int broken = 0, budget = maxDebrisPerResult;
+            for (int i = 0; i < n; i++)
+            {
+                var c = looseHits[i];
+                if (c == null || !c.enabled) continue;
+                var chunk = c.GetComponentInParent<DetachedChunk>();
+                if (chunk == null) continue;                                       // the pooled debris cubes are not pieces
+                Transform piece = c.transform;
+                while (piece.parent != null && piece.parent != chunk.transform) piece = piece.parent;
+                if (!piece.gameObject.activeSelf) continue;
+                var r = piece.GetComponentInChildren<Renderer>();
+                if (debris != null && budget > 0 && r != null)
+                {
+                    int k = Mathf.Min(debrisPerPiece, budget); budget -= k;
+                    var mats = r.sharedMaterials;
+                    debris.Spawn(r.bounds.center, mats[mats.Length - 1], k, center);
+                }
+                piece.gameObject.SetActive(false);
+                broken++;
+                chunk.CheckEmpty();
+            }
+            LoosePiecesBroken += broken;
+            return broken;
+        }
+
         public void Apply(DestructionResult result, StructureScan scan, Vector3 impact)
         {
             int budget = maxDebrisPerResult;
@@ -50,8 +93,26 @@ namespace Towerfall.Destruction
 
             foreach (var section in result.Detached)
                 CreateSection(section, scan);
+            DestructionSounds(result, scan, impact);
 
             if (result.Detached.Count > 0) Physics.SyncTransforms();
+        }
+
+        // 2026-12-13 audio: ONE sound per result (dozens of blocks = one crunch), a bigger one for big results, a creak + crash
+        // for every section that loses its support (the biggest ones rumble), all grouped by the bank's voice limits
+        public int BreakSounds { get; private set; }
+        void DestructionSounds(DestructionResult result, StructureScan scan, Vector3 impact)
+        {
+            int n = result.Destroyed.Count;
+            if (n > 0) { BreakSounds++; Towerfall.Audio.Sfx.Play(n >= 15 ? "block_break_big" : "block_break", impact, Mathf.Clamp(0.6f + n / 20f, 0.6f, 1.2f)); }
+            int pieces = 0; Vector3 c = Vector3.zero;
+            foreach (var section in result.Detached) { pieces += section.Length; if (section.Length > 0) c += scan.Pieces[section[0]].Bounds.center; }
+            if (result.Detached.Count > 0)
+            {
+                c /= result.Detached.Count;
+                Towerfall.Audio.Sfx.Play("support_loss", c);
+                if (pieces >= 20) Towerfall.Audio.Sfx.Play("collapse_big", c, Mathf.Clamp(pieces / 200f + 0.6f, 0.6f, 1.2f));
+            }
         }
 
         void CreateSection(int[] ids, StructureScan scan)

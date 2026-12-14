@@ -112,6 +112,7 @@ namespace Towerfall.Spawners
         void SetState(SpawnState s)
         {
             if (State == s || State == SpawnState.Lost) return;
+            if (s == SpawnState.Lost) Towerfall.Audio.Sfx.Play("spawner_lost", transform.position);   // 2026-12-13 audio
             State = s;
             StateChanged?.Invoke(this, s);
         }

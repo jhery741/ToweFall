@@ -59,8 +59,28 @@ namespace Towerfall.Tests.PlayMode
         {
             if (type == LogType.Log) return;
             if (type == LogType.Warning && message == KnownWarning) return;
+            if (type == LogType.Warning && IsExternalEditorWarning(message, stack)) { TestContext.WriteLine($"(ignored external Editor warning) {message}"); return; }
             if (type == LogType.Error && Rejected.IsMatch(message)) return;   // asserted with LogAssert.Expect where it is wanted
             problems.Add($"[{type}] {message}");
+        }
+
+        /// <summary>
+        /// Warnings the Editor itself logs at random moments, unrelated to the game: the Unity AI Assistant package
+        /// (com.unity.ai.assistant, Unity.AI.Toolkit.Accounts) checks its account API in the background and warns when
+        /// it is slow ("Account API did not become accessible within 30 seconds..."). Only WARNINGS from that package
+        /// are ignored; any error, and any warning from the game or other code, still fails the test.
+        /// </summary>
+        public static bool IsExternalEditorWarning(string message, string stack) =>
+            (stack != null && (stack.Contains("Unity.AI.Toolkit") || stack.Contains("com.unity.ai.assistant")))
+            || message.StartsWith("Account API did not become accessible", System.StringComparison.Ordinal);
+
+        [Test]
+        public void LogFilter_IgnoresOnlyTheAiAssistantWarning_NotGameWarnings()
+        {
+            Assert.IsTrue(IsExternalEditorWarning("Account API did not become accessible within 30 seconds. This may be due to network issues or editor focus.", ""));
+            Assert.IsTrue(IsExternalEditorWarning("anything", "Unity.AI.Toolkit.Accounts.Services.States.ApiAccessibleState:Enter ()"));
+            Assert.IsFalse(IsExternalEditorWarning("[Towerfall] SpawnPlatformPhysics: registry already owned", "Towerfall.Spawners.SpawnPlatformPhysics:OnEnable ()"));
+            Assert.IsFalse(IsExternalEditorWarning("[Towerfall] Group 'X' not found.", null));
         }
 
         [SetUp] public void StartCapture() { problems.Clear(); Application.logMessageReceived += OnLog; }

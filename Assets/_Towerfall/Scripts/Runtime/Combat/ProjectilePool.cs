@@ -25,6 +25,7 @@ namespace Towerfall.Combat
         void Awake()
         {
             if (hitMask.value == 0) hitMask = LayerMask.GetMask("Block", "Generator", "Environment", "Player", "Default");
+            hitMask |= LayerMask.GetMask("Debris");   // 2026-12-12: rockets also hit the pieces of a structure that lost its support
             int layer = LayerMask.NameToLayer("Projectile");
             for (int i = 0; i < capacity; i++)
             {

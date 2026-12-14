@@ -1,0 +1,989 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c07403e5b6989340bc81e2edca532cc, type: 3}
+  m_Name: SfxBank
+  m_EditorClassIdentifier: Towerfall.Runtime::Towerfall.Audio.SfxBank
+  Entries:
+  - Id: bazooka_fire
+    Clips:
+    - {fileID: 8300000, guid: 95aaa040a3825d44bac7b2c83cae344d, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 4
+    MaxDistance: 90
+    MaxVoices: 6
+    MinInterval: 0
+    Priority: 40
+    Loop: 0
+  - Id: rocket_fly
+    Clips:
+    - {fileID: 8300000, guid: d09800c5e1c86e24ba09a35eacd0256d, type: 3}
+    Volume: 0.55
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 45
+    MaxVoices: 6
+    MinInterval: 0
+    Priority: 90
+    Loop: 1
+  - Id: rocket_hit_player
+    Clips:
+    - {fileID: 8300000, guid: 890899ce3dbfab14cbb66768519faa7d, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 50
+    MaxVoices: 3
+    MinInterval: 0.05
+    Priority: 60
+    Loop: 0
+  - Id: rocket_hit_block
+    Clips:
+    - {fileID: 8300000, guid: cb338eb77796e8d47b886edd54ffaebe, type: 3}
+    Volume: 0.75
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 60
+    MaxVoices: 3
+    MinInterval: 0.05
+    Priority: 70
+    Loop: 0
+  - Id: equip_bazooka
+    Clips:
+    - {fileID: 8300000, guid: ac8fbf494b194c84ba49ea0ad6a5d752, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 25
+    MaxVoices: 3
+    MinInterval: 0.1
+    Priority: 120
+    Loop: 0
+  - Id: equip_sword
+    Clips:
+    - {fileID: 8300000, guid: 3f8e3f164ec38a94ab189b7b39523c6f, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 25
+    MaxVoices: 3
+    MinInterval: 0.1
+    Priority: 120
+    Loop: 0
+  - Id: exp_rocket
+    Clips:
+    - {fileID: 8300000, guid: ae75a78d9d6f15b4e97c3253f508c1fc, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 150
+    MaxVoices: 4
+    MinInterval: 0.04
+    Priority: 20
+    Loop: 0
+  - Id: exp_bomb
+    Clips:
+    - {fileID: 8300000, guid: f6113eb5de9e4254880ea3faeab3445a, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 7
+    MaxDistance: 160
+    MaxVoices: 4
+    MinInterval: 0.04
+    Priority: 20
+    Loop: 0
+  - Id: exp_mega
+    Clips:
+    - {fileID: 8300000, guid: 605390f8f836b1a4c919cf9a12706f23, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 10
+    MaxDistance: 220
+    MaxVoices: 2
+    MinInterval: 0.05
+    Priority: 10
+    Loop: 0
+  - Id: exp_mine
+    Clips:
+    - {fileID: 8300000, guid: d9d9ad31f62c06e46b2489c34734e77b, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 5
+    MaxDistance: 130
+    MaxVoices: 3
+    MinInterval: 0.04
+    Priority: 25
+    Loop: 0
+  - Id: exp_meteor
+    Clips:
+    - {fileID: 8300000, guid: f516774d3e3fb854993b527af8f1f63c, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 7
+    MaxDistance: 170
+    MaxVoices: 5
+    MinInterval: 0.05
+    Priority: 25
+    Loop: 0
+  - Id: bomb_throw
+    Clips:
+    - {fileID: 8300000, guid: dffb2e0ae7c147244a8b40771e21bbf9, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: bomb_arm
+    Clips:
+    - {fileID: 8300000, guid: a95fb46299d8b404aa6943f437a1a8d3, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: bomb_countdown
+    Clips:
+    - {fileID: 8300000, guid: 13e60ab9d3293154699de2f48b2e0ce5, type: 3}
+    Volume: 0.75
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 55
+    MaxVoices: 6
+    MinInterval: 0
+    Priority: 45
+    Loop: 0
+  - Id: bomb_bounce
+    Clips:
+    - {fileID: 8300000, guid: 6605a8ea375b1aa4683b0dfc4ddf8694, type: 3}
+    - {fileID: 8300000, guid: 4bdad067ffc73ca448d494c75c60b642, type: 3}
+    - {fileID: 8300000, guid: 770fc8c7d2f18c343aa4f056f882b72e, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0.03
+    Priority: 130
+    Loop: 0
+  - Id: mine_place
+    Clips:
+    - {fileID: 8300000, guid: 377f8524dacba2447b1c18fc9e6c2f86, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 100
+    Loop: 0
+  - Id: mine_arm
+    Clips:
+    - {fileID: 8300000, guid: b1b327cfce4e3394fbdd4e4efe127b77, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: mine_fizzle
+    Clips:
+    - {fileID: 8300000, guid: bc5febff54341664cb97114c757ac61c, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 120
+    Loop: 0
+  - Id: sword_swing
+    Clips:
+    - {fileID: 8300000, guid: f0b213b839fd7344fbe1267aa21ada73, type: 3}
+    - {fileID: 8300000, guid: 7e36246afee63c24ab200637137d403e, type: 3}
+    - {fileID: 8300000, guid: bdf7882b8f75ba3469eef2782498dcd1, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 90
+    Loop: 0
+  - Id: sword_hit
+    Clips:
+    - {fileID: 8300000, guid: 546e45e66d9a0e649b922b574a86fff9, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 45
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 60
+    Loop: 0
+  - Id: guard_up
+    Clips:
+    - {fileID: 8300000, guid: ad48f5deee3091d4abed0556489ba0a1, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 25
+    MaxVoices: 3
+    MinInterval: 0.1
+    Priority: 120
+    Loop: 0
+  - Id: guard_block
+    Clips:
+    - {fileID: 8300000, guid: 6766fdf2fcb5d4a4196c3b990e4a8dae, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 45
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 60
+    Loop: 0
+  - Id: slam_charge
+    Clips:
+    - {fileID: 8300000, guid: e572719da2ac3464492b4dc7db287e1b, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 50
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 60
+    Loop: 0
+  - Id: slam_release
+    Clips:
+    - {fileID: 8300000, guid: e9463f6bc89719e44a534c8fc8155268, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 5
+    MaxDistance: 90
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 40
+    Loop: 0
+  - Id: slam_ultimate
+    Clips:
+    - {fileID: 8300000, guid: f5eb6d0b18f790b4db10e48e78ed26bc, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 140
+    MaxVoices: 2
+    MinInterval: 0
+    Priority: 30
+    Loop: 0
+  - Id: slam_cancel
+    Clips:
+    - {fileID: 8300000, guid: 6fccf3eb91b164b46abd20ba2d6e824f, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 100
+    Loop: 0
+  - Id: hook_fire
+    Clips:
+    - {fileID: 8300000, guid: b00ed75ea594feb4b84110c458b55ce2, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 45
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 90
+    Loop: 0
+  - Id: hook_attach
+    Clips:
+    - {fileID: 8300000, guid: 023e35fcaa044854683c8aa6ee8a6142, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 60
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 90
+    Loop: 0
+  - Id: hook_fail
+    Clips:
+    - {fileID: 8300000, guid: dbd323828dd9b4d49995fdfe42f56610, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 2
+    MinInterval: 0.15
+    Priority: 120
+    Loop: 0
+  - Id: hook_reel
+    Clips:
+    - {fileID: 8300000, guid: b1df790601720664381bcfdb1203bee4, type: 3}
+    Volume: 0.45
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 100
+    Loop: 1
+  - Id: hook_release
+    Clips:
+    - {fileID: 8300000, guid: 6b136bb9208d8f649a20762130ecad33, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: step
+    Clips:
+    - {fileID: 8300000, guid: 8513367405a8e164fa3c8604fc6166bd, type: 3}
+    - {fileID: 8300000, guid: 41856feedc712ec46bc118ab4662c329, type: 3}
+    - {fileID: 8300000, guid: 3c5bd6837aa135c45adc9134ef51fee0, type: 3}
+    - {fileID: 8300000, guid: 7971b3fab6d5860408e9ba43aee58f1d, type: 3}
+    - {fileID: 8300000, guid: 77a0760c0d6219449b220b3640c66676, type: 3}
+    Volume: 0.45
+    PitchJitter: 0.1
+    VolumeJitter: 0.2
+    Spatial: 1
+    MinDistance: 1.5
+    MaxDistance: 22
+    MaxVoices: 8
+    MinInterval: 0
+    Priority: 150
+    Loop: 0
+  - Id: jump
+    Clips:
+    - {fileID: 8300000, guid: 2a3812da978070c48a63392115e2b289, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 25
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 130
+    Loop: 0
+  - Id: land
+    Clips:
+    - {fileID: 8300000, guid: 8e91846653620ee44b76451badac37fc, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 120
+    Loop: 0
+  - Id: land_heavy
+    Clips:
+    - {fileID: 8300000, guid: 4f4bcbc74be80074990665d8c8061380, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 50
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 80
+    Loop: 0
+  - Id: fall_wind
+    Clips:
+    - {fileID: 8300000, guid: b4e4cbeaf84b6fe44a8e45213b746a43, type: 3}
+    Volume: 0.5
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 100
+    Loop: 1
+  - Id: hurt
+    Clips:
+    - {fileID: 8300000, guid: 4a8583c0c024dcf42b9dacee66d0a6dc, type: 3}
+    - {fileID: 8300000, guid: 25fa801d2f19ff44d94142021c430f20, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 4
+    MinInterval: 0.05
+    Priority: 70
+    Loop: 0
+  - Id: death
+    Clips:
+    - {fileID: 8300000, guid: b3b49617114c17643bfb23b55392e862, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 60
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 50
+    Loop: 0
+  - Id: respawn
+    Clips:
+    - {fileID: 8300000, guid: 3aa32c7375e0e9e45bc3611f85e80409, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 40
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 80
+    Loop: 0
+  - Id: megajump
+    Clips:
+    - {fileID: 8300000, guid: d484fd4c0cf5de6478080cbd002618c9, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 50
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 70
+    Loop: 0
+  - Id: cannon_enter
+    Clips:
+    - {fileID: 8300000, guid: d6bf125ceb566194facd26b46e48a0c2, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 100
+    Loop: 0
+  - Id: cannon_turn
+    Clips:
+    - {fileID: 8300000, guid: 09f01c97a33ee6241a0eb827ec50c6e7, type: 3}
+    Volume: 0.35
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 25
+    MaxVoices: 4
+    MinInterval: 0
+    Priority: 140
+    Loop: 1
+  - Id: cannon_power
+    Clips:
+    - {fileID: 8300000, guid: a9a061c285f901846a85cde53aa489f8, type: 3}
+    Volume: 0.35
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 1.5
+    MaxDistance: 15
+    MaxVoices: 2
+    MinInterval: 0.05
+    Priority: 160
+    Loop: 0
+  - Id: cannon_fire
+    Clips:
+    - {fileID: 8300000, guid: ea8b0ead7ef3ac1458df1603f35dd95a, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 140
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 30
+    Loop: 0
+  - Id: cannon_drop
+    Clips:
+    - {fileID: 8300000, guid: 17a3ef23ee165434eb653072c8cca395, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 4
+    MaxDistance: 80
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 50
+    Loop: 0
+  - Id: meteor_fall
+    Clips:
+    - {fileID: 8300000, guid: 9009245ee40318f49bcdaccb38cf83da, type: 3}
+    Volume: 0.6
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 5
+    MaxDistance: 110
+    MaxVoices: 6
+    MinInterval: 0
+    Priority: 70
+    Loop: 1
+  - Id: quake_rumble
+    Clips:
+    - {fileID: 8300000, guid: c1c93377bcad6bc459310b1b6a8ba415, type: 3}
+    Volume: 0.75
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 30
+    Loop: 1
+  - Id: quake_crack
+    Clips:
+    - {fileID: 8300000, guid: 6577700dc73bb9c42b26dc82f40c3014, type: 3}
+    - {fileID: 8300000, guid: 749f955e0ee91b142b5936fda22bf868, type: 3}
+    - {fileID: 8300000, guid: 1ee8cda3bc7de2a40b04972d5e4c5cec, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 5
+    MaxDistance: 90
+    MaxVoices: 4
+    MinInterval: 0.15
+    Priority: 90
+    Loop: 0
+  - Id: wind_loop
+    Clips:
+    - {fileID: 8300000, guid: 313ad39fa833d1243912415e765a1ccd, type: 3}
+    Volume: 0.6
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 40
+    Loop: 1
+  - Id: crate_flutter
+    Clips:
+    - {fileID: 8300000, guid: 559889f150a54304b85276dbb63cc2af, type: 3}
+    Volume: 0.4
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 50
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 120
+    Loop: 1
+  - Id: crate_land
+    Clips:
+    - {fileID: 8300000, guid: 72ba8eb9e63feb9409dd22d94df73d50, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 60
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 100
+    Loop: 0
+  - Id: crate_open
+    Clips:
+    - {fileID: 8300000, guid: 350bd57c9d50ecd49a633606bbb0b4a8, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 40
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 90
+    Loop: 0
+  - Id: block_break
+    Clips:
+    - {fileID: 8300000, guid: ec9014905efd1a64592bd9c96d1034bc, type: 3}
+    - {fileID: 8300000, guid: 192878639da128041969a95334d69875, type: 3}
+    - {fileID: 8300000, guid: cd65ea679147fb1438f3fe917e929c87, type: 3}
+    Volume: 0.75
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 4
+    MaxDistance: 90
+    MaxVoices: 4
+    MinInterval: 0.06
+    Priority: 70
+    Loop: 0
+  - Id: block_break_big
+    Clips:
+    - {fileID: 8300000, guid: 5a7b42403f3afb7438d0d2f1b3d24a6b, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 130
+    MaxVoices: 3
+    MinInterval: 0.2
+    Priority: 40
+    Loop: 0
+  - Id: collapse_big
+    Clips:
+    - {fileID: 8300000, guid: b880cd12a1878254ba40ce23bd71acac, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 8
+    MaxDistance: 180
+    MaxVoices: 2
+    MinInterval: 0.4
+    Priority: 30
+    Loop: 0
+  - Id: support_loss
+    Clips:
+    - {fileID: 8300000, guid: 764f5600bb078f043b08c03bceaa8c63, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 110
+    MaxVoices: 3
+    MinInterval: 0.2
+    Priority: 50
+    Loop: 0
+  - Id: debris_hit
+    Clips:
+    - {fileID: 8300000, guid: eb959db06efac894496cead2d4cfcf9d, type: 3}
+    - {fileID: 8300000, guid: 53b4435a419e600499477c40bf66e8d0, type: 3}
+    - {fileID: 8300000, guid: e693a78032545f948b1c2fa09fe46521, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 60
+    MaxVoices: 4
+    MinInterval: 0.07
+    Priority: 160
+    Loop: 0
+  - Id: spawner_lost
+    Clips:
+    - {fileID: 8300000, guid: 899463c5094fbb74ba89122766600af1, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 0.5
+    MinDistance: 5
+    MaxDistance: 200
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 40
+    Loop: 0
+  - Id: bridge_collapse
+    Clips:
+    - {fileID: 8300000, guid: e4c41b1d0c43c58488187cba9876c293, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 10
+    MaxDistance: 220
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 10
+    Loop: 0
+  - Id: pw_shield
+    Clips:
+    - {fileID: 8300000, guid: 35936da2106f1864fb4e01d47c11ef39, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: pw_heal
+    Clips:
+    - {fileID: 8300000, guid: 01e8717ca231c8c4c91aa90af876d174, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: pw_speed
+    Clips:
+    - {fileID: 8300000, guid: 1d8f0adfb5b545343befbe2bc30d4d30, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 110
+    Loop: 0
+  - Id: pw_generic
+    Clips:
+    - {fileID: 8300000, guid: 34de3c65f6a5fab4eb8b0cf060489074, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 120
+    Loop: 0
+  - Id: pw_curse
+    Clips:
+    - {fileID: 8300000, guid: 02482c1c7b7223444a83dcb393cb36c7, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 120
+    Loop: 0
+  - Id: drunk_loop
+    Clips:
+    - {fileID: 8300000, guid: 691e32e9f213d4f45b52417fbf58e8cc, type: 3}
+    Volume: 0.4
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 120
+    Loop: 1
+  - Id: amb_wind
+    Clips:
+    - {fileID: 8300000, guid: a55621fc5f3739441865c91744f8300f, type: 3}
+    Volume: 0.5
+    PitchJitter: 0
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 200
+    Loop: 1
+  - Id: amb_creak
+    Clips:
+    - {fileID: 8300000, guid: 338c3e79968768d4883cf34fc54bd35b, type: 3}
+    - {fileID: 8300000, guid: 6f7b0b9cc9f43354f870337e7da193be, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 6
+    MaxDistance: 90
+    MaxVoices: 2
+    MinInterval: 0
+    Priority: 200
+    Loop: 0
+  - Id: vox_taunt
+    Clips:
+    - {fileID: 8300000, guid: 5b9a5f44d8fc1874f9cb0b8a0d8eed3e, type: 3}
+    - {fileID: 8300000, guid: 04610d26603908f48b1f2f6261d63d6d, type: 3}
+    - {fileID: 8300000, guid: ccb4933ea824b0044965825942d7b50a, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 45
+    MaxVoices: 3
+    MinInterval: 0.3
+    Priority: 60
+    Loop: 0
+  - Id: vox_hurt
+    Clips:
+    - {fileID: 8300000, guid: b2ae9d3a8ec6b7c48a5fa51dad87f40f, type: 3}
+    - {fileID: 8300000, guid: 0eeef93478e26314fa4c612c15ddaece, type: 3}
+    - {fileID: 8300000, guid: 0584b8fb64633574c8360d3d17c00268, type: 3}
+    Volume: 0.65
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 30
+    MaxVoices: 3
+    MinInterval: 0.25
+    Priority: 90
+    Loop: 0
+  - Id: vox_death
+    Clips:
+    - {fileID: 8300000, guid: a8a4224cf4694d44bbbc92c9b91eae08, type: 3}
+    - {fileID: 8300000, guid: 27aa9ffc3c1c8c142ba2c5c59bba56a7, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 3
+    MaxDistance: 50
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 50
+    Loop: 0
+  - Id: vox_respawn
+    Clips:
+    - {fileID: 8300000, guid: 010774ac57631f94ab7d5b85c58aa453, type: 3}
+    - {fileID: 8300000, guid: 068d0ff8b5adbfb44b68798681d867e3, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 1
+    MinDistance: 2
+    MaxDistance: 35
+    MaxVoices: 3
+    MinInterval: 0
+    Priority: 80
+    Loop: 0
+  - Id: vox_victory
+    Clips:
+    - {fileID: 8300000, guid: 047697a08a238a44aaacdede6cae3186, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 40
+    Loop: 0
+  - Id: vox_defeat
+    Clips:
+    - {fileID: 8300000, guid: db7fa67020d5dae4da59605f65eb8eca, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.05
+    VolumeJitter: 0.08
+    Spatial: 0
+    MinDistance: 1
+    MaxDistance: 10
+    MaxVoices: 1
+    MinInterval: 0
+    Priority: 40
+    Loop: 0
+  SfxVolume: 0.8
+  AmbienceVolume: 0.55
+  VoiceVolume: 0.85

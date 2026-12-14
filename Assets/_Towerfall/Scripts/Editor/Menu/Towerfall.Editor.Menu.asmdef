@@ -1,0 +1,29 @@
+{
+    "name": "Towerfall.Editor.Menu",
+    "rootNamespace": "Towerfall.EditorTools.Menu",
+    "references": [
+        "Towerfall.Menu",
+        "Towerfall.NetGame",
+        "Towerfall.Netcode",
+        "Towerfall.Runtime",
+        "Unity.Netcode.Runtime",
+        "Unity.Networking.Transport",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.TextMeshPro",
+        "Unity.TextMeshPro.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

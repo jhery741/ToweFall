@@ -59,6 +59,7 @@ namespace Towerfall.Spawners
         public float MaxReservationTime { get => maxReservationTime; set => maxReservationTime = value; }
 
         readonly Dictionary<SpawnPlatform, long> lastUsed = new();
+        readonly Dictionary<SpawnPlatform, float> lastUsedAt = new();   // 2026-12-13: first appearances of up to 4 team-mates at once
         readonly List<SpawnCandidate> candidates = new();
         readonly List<SpawnPlatform> candidatePlatforms = new();
         readonly HashSet<SpawnPlatform> rejected = new();
@@ -295,7 +296,7 @@ namespace Towerfall.Spawners
         /// Platforms reserved by queued players are never offered.
         /// </summary>
         public RespawnResult TryGetSpawn(Team team, GameObject player, out Vector3 position, out Quaternion rotation,
-                                         out SpawnPlatform platform)
+                                         out SpawnPlatform platform, bool requireSettled = true)
         {
             position = default;
             rotation = Quaternion.identity;
@@ -307,7 +308,12 @@ namespace Towerfall.Spawners
             candidatePlatforms.Clear();
             foreach (var p in registry.All)
             {
-                bool usable = p.Team == team && p.State == SpawnState.Available && !reservations.IsReserved(p) &&
+                // requireSettled false (2026-12-13, first appearance at the start of a match): a platform still in its short
+                // settle time after the map loaded counts too, if it is valid right now (never a lost one)
+                bool ready = p.State == SpawnState.Available || (!requireSettled && p.State != SpawnState.Lost);
+                // a platform given in the last 3 s is not offered again (several players of a team appearing together)
+                bool fresh = !lastUsedAt.TryGetValue(p, out float at) || Time.time - at > 3f;
+                bool usable = p.Team == team && ready && fresh && !reservations.IsReserved(p) &&
                               p.IsValidNow() && HasRoomForPlayer(StandPoint(p), player, p);
                 candidates.Add(new SpawnCandidate { Team = p.Team, Usable = usable, LastUsed = lastUsed.TryGetValue(p, out long s) ? s : 0L });
                 candidatePlatforms.Add(p);
@@ -316,7 +322,7 @@ namespace Towerfall.Spawners
             if (pick < 0) return RespawnResult.Wait;
 
             platform = candidatePlatforms[pick];
-            lastUsed[platform] = ++useCounter;
+            lastUsed[platform] = ++useCounter; lastUsedAt[platform] = Time.time;
             SpawnsGranted++;
             position = StandPoint(platform);
             rotation = FacingRotation(position);
@@ -412,20 +418,33 @@ namespace Towerfall.Spawners
             return best;
         }
 
+        /// <summary>Random roll in [0, n) used by <see cref="Choose"/> (tests may replace it to be deterministic).</summary>
+        public static System.Func<int, int> Roll = n => rng.Next(n);
+        static readonly System.Random rng = new();
+        static readonly List<int> eligible = new();
+
         /// <summary>
-        /// The platform a player of <paramref name="team"/> gets: of its team, usable, not reserved by
-        /// someone else; among those, the least recently used (ties: lowest index). -1 when none.
+        /// 2026-12-13 (user's request: "tiene que ser aleatorio"): the platform a player of <paramref name="team"/> gets is
+        /// a RANDOM one among those of its team that are usable and not reserved by someone else, any floor. The one used
+        /// last is left out when there is another choice, so two players spawning together never get the same platform and
+        /// nobody reappears twice in a row on the same one. -1 when none.
         /// </summary>
         public static int Choose(IReadOnlyList<SpawnCandidate> candidates, Team team)
         {
-            int best = -1;
+            eligible.Clear();
+            long newest = 0;
             for (int i = 0; i < candidates.Count; i++)
             {
                 var c = candidates[i];
                 if (c.Team != team || !c.Usable || c.ReservedByOther) continue;
-                if (best < 0 || c.LastUsed < candidates[best].LastUsed) best = i;
+                eligible.Add(i);
+                if (c.LastUsed > newest) newest = c.LastUsed;
             }
-            return best;
+            if (eligible.Count == 0) return -1;
+            if (eligible.Count > 1 && newest > 0)
+                for (int k = eligible.Count - 1; k >= 0; k--)
+                    if (candidates[eligible[k]].LastUsed == newest) { eligible.RemoveAt(k); break; }
+            return eligible[Mathf.Clamp(Roll(eligible.Count), 0, eligible.Count - 1)];
         }
     }
 }

@@ -15,10 +15,21 @@ namespace Towerfall.Combat
         struct Item { public Transform T; public Light Light; public float Start, Size; public bool Active; }
         Item[] items;
         int next;
+        // per-axis factor that brings the mesh's furthest points (its half extents, e.g. the crystal octahedron's six tips)
+        // exactly to the explosion radius: the effect then shows the real radius of the blast (damage radius unchanged)
+        Vector3 toRadius = Vector3.one;
+        public Vector3 MeshHalfExtents { get; private set; } = Vector3.one * 0.5f;
+        const float PeakAt = 0.8f;                           // fraction of the duration at which the full radius is reached
 
         void Awake()
         {
             items = new Item[capacity];
+            if (mesh != null)
+            {
+                var e = mesh.bounds.extents;
+                MeshHalfExtents = e;
+                toRadius = new Vector3(e.x > 1e-4f ? 1f / e.x : 1f, e.y > 1e-4f ? 1f / e.y : 1f, e.z > 1e-4f ? 1f / e.z : 1f);
+            }
             for (int i = 0; i < capacity; i++)
             {
                 var go = new GameObject("ExplosionFx");
@@ -61,7 +72,9 @@ namespace Towerfall.Combat
                     it.T.gameObject.SetActive(false);
                     continue;
                 }
-                it.T.localScale = Vector3.one * Mathf.Lerp(0.3f, it.Size * 0.9f, Mathf.Sqrt(k));
+                // grows quickly to the explosion radius (reached at 80 % of the duration), its tips touching the radius
+                float g = Mathf.Sqrt(Mathf.Clamp01(k / PeakAt));
+                it.T.localScale = Vector3.Lerp(Vector3.one * 0.3f, toRadius * it.Size, g);
                 it.Light.intensity = 6f * (1f - k);
             }
         }

@@ -29,10 +29,9 @@ namespace Towerfall.Bridge
     /// that still exists physically never counts, and side pieces (walls beside the door, lintel,
     /// cornice) are not part of the footprint, so losing them changes nothing.
     ///
-    /// Physics: kinematic while both ends are supported (perfectly stable). When one end loses its
-    /// support the bridge becomes dynamic and hinged (ConfigurableJoint, free rotation about X only)
-    /// at the other end, so it can tilt and hang. When both are lost the joint is removed and it
-    /// falls; below killY it is deactivated. Support is never regained (the graph only loses pieces).
+    /// Physics (2026-12-12, user): kinematic while at least ONE end is supported: it stays still, held by the
+    /// remaining tower (the HangingFrom* states keep their names but no longer swing; before, a hinge let it hang
+    /// "like a rope"). When both are lost it falls; below killY it is deactivated. Support is never regained.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class TowerBridge : MonoBehaviour
@@ -182,7 +181,9 @@ namespace Towerfall.Bridge
         void Apply(BridgeState next)
         {
             if (Hinge != null) { Destroy(Hinge); Hinge = null; }
-            if (next == BridgeState.Supported)
+            // 2026-12-12 (user): while ONE end still rests on its tower the bridge stays exactly where it is (kinematic,
+            // no hinge, no swinging "like a rope"); it only falls when both ends are lost.
+            if (next == BridgeState.Supported || next == BridgeState.HangingFromRed || next == BridgeState.HangingFromBlue)
             {
                 body.isKinematic = true;
             }
@@ -198,7 +199,7 @@ namespace Towerfall.Bridge
                 body.WakeUp();
                 if (next == BridgeState.HangingFromRed) AddHinge(red);
                 else if (next == BridgeState.HangingFromBlue) AddHinge(blue);
-                else if (next == BridgeState.Falling) IgnoreIslands();
+                else if (next == BridgeState.Falling) { IgnoreIslands(); Towerfall.Audio.Sfx.Play("bridge_collapse", transform.position); }   // 2026-12-13 audio
             }
             SetState(next);
         }

@@ -13,6 +13,8 @@ namespace Towerfall.Combat
         Vector3 velocity;
         float radius, endTime;
         LayerMask mask;
+        static int debrisLayer = -2;
+        static int DebrisLayer => debrisLayer != -2 ? debrisLayer : debrisLayer = LayerMask.NameToLayer("Debris");
         Transform owner;
         readonly RaycastHit[] hits = new RaycastHit[8];
 
@@ -27,7 +29,13 @@ namespace Towerfall.Combat
             mask = hitMask;
             owner = ownerRoot;
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
+            // 2026-12-13 audio: every machine launches each rocket once (the shooter's own, the host's real one or a remote view)
+            Towerfall.Audio.Sfx.Play("bazooka_fire", position);
+            flySfx?.Stop(0f);
+            flySfx = Towerfall.Audio.Sfx.Loop("rocket_fly", transform);
         }
+        Towerfall.Audio.SfxHandle flySfx;
+        void OnDisable() { flySfx?.Stop(0f); flySfx = null; }
 
         void Update()
         {
@@ -43,6 +51,8 @@ namespace Towerfall.Combat
                 {
                     var h = hits[i];
                     if (owner != null && h.collider.transform.IsChildOf(owner)) continue;
+                    // 2026-12-12: on the Debris layer only the loose structure pieces stop a rocket, never the little debris cubes
+                    if (h.collider.gameObject.layer == DebrisLayer && h.collider.GetComponentInParent<Towerfall.Destruction.DetachedChunk>() == null) continue;
                     if (h.distance < best)
                     {
                         best = h.distance;
@@ -52,7 +62,12 @@ namespace Towerfall.Combat
                 }
                 if (best < float.MaxValue)
                 {
-                    explosions.Detonate(point);
+                    flySfx?.Stop(0f); flySfx = null;
+                    Collider hitCol = null; float hb = float.MaxValue;
+                    for (int k = 0; k < n; k++) if (hits[k].collider != null && hits[k].distance < hb && (owner == null || !hits[k].collider.transform.IsChildOf(owner))) { hb = hits[k].distance; hitCol = hits[k].collider; }
+                    bool hitPlayer = hitCol != null && hitCol.gameObject.layer == LayerMask.NameToLayer("Player");
+                    Towerfall.Audio.Sfx.Play(hitPlayer ? "rocket_hit_player" : "rocket_hit_block", point);
+                    explosions.Detonate(point, 1f, owner);   // the shooter (own-structure protection, online)
                     pool.Return(this);
                     return;
                 }

@@ -35,6 +35,8 @@ namespace Towerfall.Weapons
 
         public float CooldownLeft => Mathf.Max(0f, nextFire - Time.time);
         public float Cooldown => cooldown;
+        /// <summary>Temporary factor on the time between shots (1 = normal; 0.5 = twice as fast). Set by power-ups only.</summary>
+        public float CooldownMultiplier { get; set; } = 1f;
         public Transform Muzzle => muzzle;
         public Camera AimCamera => aimCamera;
 
@@ -68,7 +70,7 @@ namespace Towerfall.Weapons
             if (!canFire || attack == null || !attack.WasPressedThisFrame() || Time.time < nextFire) return;
             if (aimCamera == null || muzzle == null || projectiles == null) return;
 
-            nextFire = Time.time + cooldown;
+            nextFire = Time.time + cooldown * CooldownMultiplier;
             var ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             Vector3 target = Physics.Raycast(ray, out var hit, aimDistance, aimMask, QueryTriggerInteraction.Ignore)
                 ? hit.point

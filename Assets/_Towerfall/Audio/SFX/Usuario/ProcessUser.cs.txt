@@ -1,0 +1,84 @@
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+public static class ProcessUser
+{
+    const string Src = "Assets/_Towerfall/Audio/SFX/Usuario/", Sfx = "Assets/_Towerfall/Audio/SFX/", Hud = "Assets/_Towerfall/Audio/HUD/";
+    static float[] Mono(string n, out int rate)
+    {
+        var c = AssetDatabase.LoadAssetAtPath<AudioClip>(Src + n + ".mp3"); c.LoadAudioData();
+        var d = new float[c.samples * c.channels]; c.GetData(d, 0); rate = c.frequency;
+        var m = new float[c.samples];
+        for (int i = 0; i < c.samples; i++) { float a = 0; for (int k = 0; k < c.channels; k++) a += d[i * c.channels + k]; m[i] = a / c.channels; }
+        return m;
+    }
+    static float[] Cut(float[] a, int rate, float from, float to, float fadeIn, float fadeOut)
+    {
+        int s = (int)(from * rate), e = Mathf.Min(a.Length, (int)(to * rate));
+        var o = new float[e - s]; System.Array.Copy(a, s, o, 0, o.Length);
+        int fi = (int)(fadeIn * rate), fo = (int)(fadeOut * rate);
+        for (int i = 0; i < fi && i < o.Length; i++) o[i] *= i / (float)fi;
+        for (int i = 0; i < fo && i < o.Length; i++) o[o.Length - 1 - i] *= i / (float)fo;
+        return o;
+    }
+    static float[] Norm(float[] a, float peak)
+    {
+        float p = 1e-6f; foreach (var v in a) p = Mathf.Max(p, Mathf.Abs(v));
+        var o = new float[a.Length]; float g = peak / p; for (int i = 0; i < a.Length; i++) o[i] = a[i] * g; return o;
+    }
+    // pitch-shift by resampling (lower = deeper and longer)
+    static float[] Resample(float[] a, float speed)
+    {
+        int n = (int)(a.Length / speed); var o = new float[n];
+        for (int i = 0; i < n; i++) { float x = i * speed; int j = (int)x; float f = x - j; o[i] = j + 1 < a.Length ? Mathf.Lerp(a[j], a[j + 1], f) : a[a.Length - 1]; }
+        return o;
+    }
+    static float[] LoopFade(float[] a, int rate, float seconds)
+    {
+        int x = (int)(seconds * rate), n = a.Length - x; var o = new float[n];
+        for (int i = 0; i < n; i++) o[i] = a[i];
+        for (int i = 0; i < x; i++) { float t = i / (float)x; o[i] = a[i] * t + a[n + i] * (1f - t); }
+        return o;
+    }
+    static void Wav(string path, float[] a, int rate)
+    {
+        using var w = new BinaryWriter(File.Create(path));
+        int bytes = a.Length * 2;
+        w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+        w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write(Encoding.ASCII.GetBytes("data")); w.Write(bytes);
+        foreach (var v in a) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(v * 32767f), -32768, 32767));
+    }
+    static float Peak(float[] a) { float p = 0; foreach (var v in a) p = Mathf.Max(p, Mathf.Abs(v)); return p; }
+    public static string Run()
+    {
+        var sb = new StringBuilder();
+        // bazooka: the shot, trimmed (the file is quiet and has 1 s of silence after it)
+        var baz = Mono("sonidoBasuca", out int rb);
+        var b = Norm(Cut(baz, rb, 0.10f, 1.05f, 0.005f, 0.25f), 0.9f);
+        Wav(Sfx + "Weapons/bazooka_fire.wav", b, rb); sb.Append($"bazooka_fire {b.Length / (float)rb:0.00}s|");
+        // explosion: one recording for every blast, pitched per kind
+        var ex = Mono("explocionSonido", out int re);
+        var e = Norm(Cut(ex, re, 0f, 2.6f, 0.002f, 0.8f), 0.95f);
+        foreach (var (id, sp) in new[] { ("exp_rocket", 1f), ("exp_bomb", 0.94f), ("exp_mine", 1.1f), ("exp_meteor", 0.88f), ("exp_mega", 0.74f) })
+        { var r = sp == 1f ? e : Resample(e, sp); Wav(Sfx + "Explosions/" + id + ".wav", r, re); sb.Append($"{id} {r.Length / (float)re:0.00}s|"); }
+        // bomb countdown: kept whole (the game plays its END against the bomb's real time left)
+        var cd = Mono("conteoBomba", out int rc);
+        int last = cd.Length - 1; while (last > 0 && Mathf.Abs(cd[last]) < 0.01f) last--;
+        var c = Norm(Cut(cd, rc, 0f, (last + 1) / (float)rc + 0.01f, 0f, 0.01f), 0.8f);
+        Wav(Sfx + "Bombs/bomb_countdown.wav", c, rc); sb.Append($"bomb_countdown {c.Length / (float)rc:0.000}s (sound ends at {(last + 1) / (float)rc:0.000})|");
+        // earthquake: the rumble loop (trailing silence cut, seamless loop point)
+        var q = Mono("terremoto", out int rq);
+        int ql = q.Length - 1; while (ql > 0 && Mathf.Abs(q[ql]) < 0.004f) ql--;
+        var qq = Norm(LoopFade(Cut(q, rq, 0f, (ql + 1) / (float)rq, 0f, 0f), rq, 1.2f), 0.85f);
+        Wav(Sfx + "Events/quake_rumble.wav", qq, rq); sb.Append($"quake_rumble {qq.Length / (float)rq:0.00}s|");
+        // event alarm: the 5 s announcement of every event (meteors, earthquake, wind, supplies)
+        var al = Mono("alarmaDeSuseo", out int ra);
+        var a = Norm(Cut(al, ra, 0.05f, 5.0f, 0.05f, 1.0f), 0.85f);
+        foreach (var id in new[] { "hud_alert_meteor", "hud_alert_quake", "hud_alert_wind", "hud_alert_supplies" }) Wav(Hud + id + ".wav", a, ra);
+        sb.Append($"hud_alert_* {a.Length / (float)ra:0.00}s|");
+        AssetDatabase.Refresh();
+        return sb.ToString();
+    }
+}

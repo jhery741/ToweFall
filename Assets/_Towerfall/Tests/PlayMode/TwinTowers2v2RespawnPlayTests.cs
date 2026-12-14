@@ -197,7 +197,9 @@ namespace Towerfall.Tests.PlayMode
                 foreach (var p in all) used.Add(p.LastSpawnPlatform);
             }
             Report($"4 players x 10 simultaneous rounds: {used.Count} distinct platforms used, never shared, never the other team's, never inside anything");
-            Assert.AreEqual(40, used.Count, "least recently used: 20 different red and 20 different blue platforms, none repeated");
+            // 2026-12-13: random platform (was: least recently used, 40 distinct); spread over many, both teams
+            Assert.GreaterOrEqual(used.Count, 16, "random: spread over many platforms (about 25 expected)");
+            Assert.IsTrue(used.Any(p => p.Team == Team.Red) && used.Any(p => p.Team == Team.Blue));
         }
 
         /// <summary>A bare IRespawnTarget that records what the service had reserved when it granted the spawn.</summary>

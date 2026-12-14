@@ -1,0 +1,208 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7397049632214984748
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6581250180961167054}
+  - component: {fileID: 8402624512676954638}
+  - component: {fileID: 6511280724752836289}
+  - component: {fileID: 3694670891807471117}
+  - component: {fileID: 7778048596660721132}
+  - component: {fileID: 1853609004767991579}
+  - component: {fileID: 2069067291220236062}
+  - component: {fileID: 3404522082157618707}
+  - component: {fileID: 792122211957481827}
+  m_Layer: 0
+  m_Name: PF_NetMatch
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6581250180961167054
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8402624512676954638
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1181871458
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &6511280724752836289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97892c0da7825f14d8f92166683a1600, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetMatchState
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &3694670891807471117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd8fee1dbaf8b4344b2f33726ef7d3e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Runtime::Towerfall.Multiplayer.DestructionLog
+  authority: {fileID: 0}
+--- !u!114 &7778048596660721132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f74fbfd93b245c8499c90448c8badb39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetDestructionSync
+  ShowTopMostFoldoutHeaderGroup: 1
+  log: {fileID: 3694670891807471117}
+  historyChunk: 1500
+--- !u!114 &1853609004767991579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53ab71d1d0724e343a0b2b4d627aaa9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetMatchDirector
+  ShowTopMostFoldoutHeaderGroup: 1
+  matchLength: 600
+  firstEventDelay: 40
+  eventGap: {x: 50, y: 75}
+  announceTime: 5
+  meteorCount: 36
+  meteorRadius: 3.2
+  meteorBlockDamage: 150
+  meteorFlight: 1.8
+  quakeInterval: 0.4
+  quakeRadius: 1.6
+  quakeBlockDamage: 120
+  windSpeed: 11.83
+  quakeShoveEvery: {x: 0.45, y: 0.75}
+  quakeShoveSpeed: {x: 3.5, y: 6.3}
+  quakeShoveUp: {x: 0.84, y: 2.52}
+  crates: 2
+  crateFall: 4
+  crateLife: 45
+  pickupRadius: 1.7
+  minesPerPlayer: 2
+  mineArm: 1
+  mineTrigger: 1.8
+  mineRadius: 2.8
+  mineDamage: 85
+  mineBlockDamage: 90
+  mineLife: 120
+  Stats:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+  Entities:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+--- !u!114 &2069067291220236062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad0e3b3d992d4848a994d0e6fb80c2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetFxLibrary
+  glow: {fileID: 2100000, guid: 33b283dfd93c0af44a44744a6577dcaf, type: 2}
+  additive: {fileID: 2100000, guid: 3805791e451eacb47b4befa9d343d78f, type: 2}
+  lit: {fileID: 2100000, guid: d3a62f3e19c8df24d82115e8a6078d40, type: 2}
+--- !u!114 &3404522082157618707
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 371f1e3ec215a074587437d3f49c0b20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetAbilityRoulette
+  ShowTopMostFoldoutHeaderGroup: 1
+  viewPrefab: {fileID: 3703503783569562582, guid: 7a82d06ca51236540a7a63b20ddb45c2, type: 3}
+  checkInterval: 0.1
+  Rolls:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+--- !u!114 &792122211957481827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397049632214984748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a78919c679c525e4fb44b71ba6123fd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetCannonSystem
+  ShowTopMostFoldoutHeaderGroup: 1
+  viewPrefab: {fileID: 7323994261029188260, guid: 5211bff9de14c524bbde4f7e8d57c22f, type: 3}
+  States:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0

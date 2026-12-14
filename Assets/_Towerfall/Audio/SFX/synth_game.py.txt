@@ -1,0 +1,316 @@
+# Towerfall - original game sound effects (2026-12-13), synthesised from scratch: no samples, no downloads.
+# Arcade / punchy / "plastic knights at war": thumpy lows, crunchy plastic-stone hits, airy whooshes, electronic beeps.
+# Usage: python synth_game.py <outdir>   (writes <category>/<name>.wav, 44.1 kHz mono 16-bit)
+import math, random, struct, wave, os, sys
+
+SR = 44100
+OUT = sys.argv[1]
+random.seed(1234)
+TWO_PI = 2 * math.pi
+
+def zeros(sec): return [0.0] * int(SR * sec)
+
+def mix(dst, src, at=0.0, gain=1.0):
+    i0 = int(at * SR)
+    n = min(len(src), len(dst) - i0)
+    for i in range(max(0, n)): dst[i0 + i] += src[i] * gain
+    return dst
+
+def env(n, a, d, s, r, sustain_level=None):
+    # piecewise: attack a, decay d to s, hold, release r (all seconds); length n samples
+    out = [0.0] * n; A, D, R = int(a * SR), int(d * SR), int(r * SR)
+    for i in range(n):
+        if i < A: v = i / max(1, A)
+        elif i < A + D: v = 1 - (1 - s) * (i - A) / max(1, D)
+        else: v = s
+        if i > n - R: v *= max(0.0, (n - i) / max(1, R))
+        out[i] = v
+    return out
+
+def expdecay(n, k): return [math.exp(-k * i / SR) for i in range(n)]
+
+def osc(freq, sec, kind='sine', f1=None, curve=1.0, phase=0.0):
+    n = int(SR * sec); out = [0.0] * n; ph = phase
+    for i in range(n):
+        t = i / n
+        f = freq if f1 is None else freq + (f1 - freq) * (t ** curve)
+        ph += TWO_PI * f / SR
+        if kind == 'sine': v = math.sin(ph)
+        elif kind == 'tri': v = 2 / math.pi * math.asin(math.sin(ph))
+        elif kind == 'square': v = math.tanh(3 * math.sin(ph))
+        elif kind == 'saw': v = ((ph / TWO_PI) % 1.0) * 2 - 1
+        out[i] = v
+    return out
+
+def noise(sec, color='white'):
+    n = int(SR * sec); out = [0.0] * n; b = 0.0
+    for i in range(n):
+        w = random.uniform(-1, 1)
+        if color == 'brown': b = (b + 0.02 * w) / 1.02; out[i] = b * 3.5
+        else: out[i] = w
+    return out
+
+def biquad(x, kind, f0, q=0.707, f1=None):
+    # time-varying RBJ biquad (lowpass/highpass/bandpass), cutoff sweeping f0 -> f1
+    y = [0.0] * len(x); x1 = x2 = y1 = y2 = 0.0; n = len(x)
+    step = 64
+    for blk in range(0, n, step):
+        t = blk / max(1, n)
+        f = f0 if f1 is None else f0 * (f1 / f0) ** t
+        f = min(max(f, 20.0), SR * 0.45)
+        w = TWO_PI * f / SR; cw, sw = math.cos(w), math.sin(w); al = sw / (2 * q)
+        if kind == 'lp': b0, b1, b2 = (1 - cw) / 2, 1 - cw, (1 - cw) / 2
+        elif kind == 'hp': b0, b1, b2 = (1 + cw) / 2, -(1 + cw), (1 + cw) / 2
+        else: b0, b1, b2 = al, 0.0, -al
+        a0, a1, a2 = 1 + al, -2 * cw, 1 - al
+        b0, b1, b2, a1, a2 = b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0
+        for i in range(blk, min(n, blk + step)):
+            v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+            x2, x1, y2, y1 = x1, x[i], y1, v
+            y[i] = v
+    return y
+
+def mul(a, b): return [a[i] * b[i] for i in range(min(len(a), len(b)))]
+def gain(a, g): return [v * g for v in a]
+def drive(a, k): t = math.tanh(k); return [math.tanh(k * v) / t for v in a]
+
+def thump(f0, f1, sec, k=9.0, amp=1.0):   # pitched kick-like body
+    return gain(mul(osc(f0, sec, 'sine', f1, 0.35), expdecay(int(SR * sec), k)), amp)
+
+def burst(sec, lp0, lp1, k, amp=1.0, kind='lp', q=0.8):
+    return gain(mul(biquad(noise(sec), kind, lp0, q, lp1), expdecay(int(SR * sec), k)), amp)
+
+def click(sec=0.012, f=3500, amp=0.6):
+    return gain(mul(biquad(noise(sec), 'bp', f, 2.0), expdecay(int(SR * sec), 300)), amp)
+
+def clank(f, sec, amp=1.0, partials=(1.0, 2.76, 5.4, 8.93), k=14.0):
+    # metallic ring: inharmonic partials with fast decay (stylised metal)
+    n = int(SR * sec); out = [0.0] * n
+    for j, p in enumerate(partials):
+        o = osc(f * p, sec); e = expdecay(n, k * (1 + j * 0.6))
+        for i in range(n): out[i] += o[i] * e[i] / (j + 1)
+    return gain(out, amp)
+
+def plastic_hit(sec=0.18, f=900, amp=1.0):
+    # crunchy plastic / stylised stone: resonant noise + short body
+    a = burst(sec, f * 2.5, f * 0.8, 28, 0.9, 'bp', 3.0)
+    b = thump(f * 0.18, f * 0.1, sec, 30, 0.7)
+    return gain([a[i] + b[i] for i in range(len(a))], amp)
+
+def reverb(x, wet=0.2, tail=0.5):
+    out = list(x) + [0.0] * int(SR * tail)
+    for dl, g in ((0.029, 0.55), (0.041, 0.47), (0.059, 0.4), (0.083, 0.33), (0.111, 0.26)):
+        d = int(dl * SR)
+        for i in range(d, len(out)): out[i] += out[i - d] * g * wet
+    return out
+
+def make_loop(x, xfade=0.25):
+    # seamless loop: crossfade the tail into the head
+    n = len(x); f = int(xfade * SR)
+    out = x[:n - f]
+    for i in range(f):
+        t = i / f
+        out[i] = out[i] * t + x[n - f + i] * (1 - t)
+    return out
+
+def save(cat, name, x, peak=0.85, fade=True):
+    d = os.path.join(OUT, cat); os.makedirs(d, exist_ok=True)
+    m = max(1e-9, max(abs(v) for v in x)); x = [v / m * peak for v in x]
+    if fade:
+        f = min(len(x) // 4, int(0.004 * SR))
+        for i in range(f): x[i] *= i / f; x[-1 - i] *= i / f
+    with wave.open(os.path.join(d, name + '.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(b''.join(struct.pack('<h', int(max(-1.0, min(1.0, v)) * 32767)) for v in x))
+    print(cat + '/' + name, round(len(x) / SR, 2))
+
+def L(sec): return zeros(sec)
+
+# ================================================================== weapons
+b = L(1.1)
+mix(b, thump(95, 38, 0.7, 7, 1.0)); mix(b, burst(0.5, 5000, 600, 10, 0.8)); mix(b, click(0.02, 1800, 0.9)); mix(b, clank(420, 0.25, 0.25, k=25))
+mix(b, burst(0.3, 9000, 3000, 22, 0.35, 'hp'), 0.01)
+save('Weapons', 'bazooka_fire', reverb(drive(b, 2.2), 0.18, 0.35))
+
+x = [0.0] * int(SR * 1.3); nz = biquad(noise(1.3), 'bp', 1400, 1.2); low = biquad(noise(1.3, 'brown'), 'lp', 180)
+for i in range(len(x)): x[i] = nz[i] * (0.55 + 0.15 * math.sin(i / SR * TWO_PI * 13)) + low[i] * 0.8
+save('Weapons', 'rocket_fly', make_loop(x, 0.3), 0.6, False)
+
+b = L(0.4); mix(b, thump(140, 60, 0.3, 18, 1.0)); mix(b, clank(620, 0.3, 0.5, k=22)); save('Weapons', 'rocket_hit_player', b)
+b = L(0.45); mix(b, plastic_hit(0.4, 700, 1.0)); mix(b, burst(0.35, 3000, 500, 14, 0.5)); save('Weapons', 'rocket_hit_block', b)
+b = L(0.4); mix(b, click(0.015, 2500, 1.0)); mix(b, thump(180, 120, 0.15, 30, 0.6), 0.03); mix(b, click(0.012, 4000, 0.7), 0.16); mix(b, clank(300, 0.2, 0.3, k=30), 0.16)
+save('Weapons', 'equip_bazooka', reverb(b, 0.12, 0.2))
+b = L(0.6); mix(b, burst(0.3, 6000, 9000, 9, 0.35, 'hp')); mix(b, clank(1250, 0.55, 0.8, k=7)); save('Weapons', 'equip_sword', reverb(b, 0.15, 0.3))
+
+# ================================================================== explosions
+def explosion(sec, f0, f1, body_lp, k_body, sub=0.0, crackle=0.3, dist=2.5):
+    b = L(sec)
+    mix(b, thump(f0, f1, sec * 0.7, 5.5, 1.0))
+    mix(b, burst(sec, body_lp, 200, k_body, 0.9))
+    mix(b, burst(0.08, 9000, 3000, 40, 0.6, 'hp'))
+    if sub: mix(b, thump(52, 28, sec * 0.8, 3.5, sub))
+    if crackle:
+        for j in range(int(18 * crackle * sec)):
+            mix(b, click(0.008, random.uniform(1500, 6000), random.uniform(0.1, 0.4)), random.uniform(0.05, sec * 0.7))
+    return reverb(drive(b, dist), 0.22, 0.6)
+save('Explosions', 'exp_rocket', explosion(1.3, 120, 40, 4000, 6))
+save('Explosions', 'exp_bomb', explosion(1.8, 100, 32, 3200, 4.2, 0.6))
+b = explosion(2.6, 85, 26, 2600, 2.6, 1.0, 0.6, 3.0)
+mix(b, osc(300, 1.2, 'saw', 60, 0.6), 0.0, 0.0)
+save('Explosions', 'exp_mega', b)
+save('Explosions', 'exp_mine', explosion(1.1, 160, 55, 5200, 8, 0.0, 0.2, 2.8))
+b = explosion(1.8, 90, 30, 2400, 4.0, 0.8, 0.5)
+mix(b, plastic_hit(0.4, 500, 0.5), 0.02)
+save('Explosions', 'exp_meteor', b)
+
+# ================================================================== bombs
+b = L(0.35); mix(b, burst(0.32, 600, 2400, 9, 0.8, 'bp', 1.5)); mix(b, click(0.01, 2000, 0.5)); save('Bombs', 'bomb_throw', b, 0.6)
+b = L(0.3); mix(b, click(0.012, 3000, 1.0)); mix(b, osc(1500, 0.06, 'square'), 0.06, 0.35); mix(b, osc(2200, 0.06, 'square'), 0.13, 0.35); save('Bombs', 'bomb_arm', b, 0.6)
+b = L(0.075); mix(b, gain(mul(osc(1850, 0.075, 'square'), env(int(SR * 0.075), 0.002, 0.02, 0.7, 0.02)), 0.6)); save('Bombs', 'bomb_beep', b, 0.55)
+b = L(0.09); mix(b, gain(mul(osc(1100, 0.09, 'square'), env(int(SR * 0.09), 0.002, 0.02, 0.8, 0.02)), 0.5)); mix(b, gain(osc(2200, 0.09, 'sine'), 0.2)); save('Bombs', 'bomb_beep_mega', b, 0.6)
+for v in range(3):
+    b = L(0.18); mix(b, plastic_hit(0.16, 1100 + v * 250, 1.0)); save('Bombs', f'bomb_bounce_{v}', b, 0.55)
+
+# ================================================================== mines
+b = L(0.5); mix(b, thump(160, 90, 0.2, 22, 0.9)); mix(b, clank(520, 0.2, 0.45, k=26), 0.01); mix(b, click(0.012, 3000, 0.8), 0.09)
+mix(b, gain(mul(osc(2000, 0.07, 'square'), env(int(SR * 0.07), 0.002, 0.02, 0.6, 0.02)), 0.4), 0.2)
+save('Mines', 'mine_place', b, 0.7)
+b = L(0.25); mix(b, gain(osc(1400, 0.06, 'square'), 0.4)); mix(b, gain(osc(2100, 0.08, 'square'), 0.4), 0.07); save('Mines', 'mine_arm', b, 0.55)
+b = L(0.6); mix(b, burst(0.55, 6000, 400, 5, 0.7, 'bp', 2.0)); mix(b, gain(mul(osc(900, 0.5, 'square', 150), expdecay(int(SR * 0.5), 5)), 0.3)); save('Mines', 'mine_fizzle', b, 0.55)
+
+# ================================================================== sword
+for v in range(3):
+    b = L(0.38); mix(b, burst(0.34, 500 + v * 150, 3500 + v * 400, 7, 1.0, 'bp', 1.8)); mix(b, clank(1500 + v * 120, 0.2, 0.12, k=20), 0.12)
+    save('Sword', f'sword_swing_{v}', b, 0.6)
+b = L(0.5); mix(b, clank(780, 0.45, 1.0, k=11)); mix(b, thump(150, 70, 0.25, 20, 0.8)); mix(b, burst(0.1, 7000, 2000, 30, 0.4)); save('Sword', 'sword_hit', reverb(b, 0.15, 0.3))
+b = L(0.3); mix(b, burst(0.2, 2500, 6000, 16, 0.4, 'bp', 2)); mix(b, clank(1100, 0.25, 0.6, k=18), 0.04); save('Sword', 'guard_up', b, 0.55)
+b = L(0.6); mix(b, clank(560, 0.55, 1.0, k=8)); mix(b, thump(120, 60, 0.3, 14, 0.7)); save('Sword', 'guard_block', reverb(b, 0.2, 0.3))
+n = int(SR * 1.75); b = [0.0] * n
+riser = osc(110, 1.75, 'saw', 440, 1.6); nz = biquad(noise(1.75), 'bp', 300, 1.5, 3000)
+for i in range(n):
+    t = i / n
+    b[i] = riser[i] * 0.25 * t + nz[i] * 0.5 * t * t + math.sin(TWO_PI * 55 * i / SR) * 0.35 * t
+save('Sword', 'slam_charge', b, 0.6)
+b = L(1.4); mix(b, thump(80, 30, 1.0, 4.5, 1.0)); mix(b, burst(1.0, 2000, 150, 4, 0.8)); mix(b, burst(0.6, 800, 4000, 5, 0.4, 'bp', 1.0), 0.05); save('Sword', 'slam_release', reverb(drive(b, 2.0), 0.25, 0.5))
+b = L(2.3); mix(b, thump(70, 22, 1.6, 2.6, 1.0)); mix(b, burst(1.8, 1800, 100, 2.4, 0.9)); mix(b, burst(1.0, 500, 6000, 3, 0.5, 'bp', 1.0), 0.05)
+for j in range(5): mix(b, clank(300 + j * 170, 0.8, 0.12, k=4), 0.05 + j * 0.03)
+save('Sword', 'slam_ultimate', reverb(drive(b, 2.4), 0.3, 0.8))
+b = L(0.5); mix(b, gain(mul(osc(600, 0.45, 'saw', 90), expdecay(int(SR * 0.45), 5)), 0.6)); mix(b, burst(0.3, 2000, 200, 8, 0.4)); save('Sword', 'slam_cancel', b, 0.55)
+
+# ================================================================== hook
+b = L(0.4); mix(b, thump(200, 110, 0.15, 25, 0.8)); mix(b, burst(0.3, 1200, 5000, 9, 0.6, 'bp', 1.5), 0.02); mix(b, click(0.012, 3500, 0.7)); save('Hook', 'hook_fire', b, 0.65)
+b = L(0.35); mix(b, clank(900, 0.3, 0.9, k=16)); mix(b, click(0.015, 2500, 1.0)); mix(b, thump(220, 140, 0.12, 30, 0.6)); save('Hook', 'hook_attach', b, 0.65)
+b = L(0.4); mix(b, click(0.012, 1500, 0.8)); mix(b, gain(mul(osc(700, 0.35, 'tri', 200), expdecay(int(SR * 0.35), 7)), 0.4), 0.03); save('Hook', 'hook_fail', b, 0.5)
+n = int(SR * 0.8); b = [0.0] * n; hum = osc(95, 0.8, 'saw')
+for i in range(n): b[i] = hum[i] * 0.18
+for j in range(12): mix(b, click(0.01, 2200 + (j % 3) * 300, 0.6), j * 0.8 / 12)
+save('Hook', 'hook_reel', make_loop(b + [0.0] * int(SR * 0.2), 0.2), 0.5, False)
+b = L(0.35); mix(b, click(0.012, 3000, 0.9)); mix(b, gain(mul(osc(300, 0.3, 'tri', 900), expdecay(int(SR * 0.3), 9)), 0.4), 0.01); save('Hook', 'hook_release', b, 0.5)
+
+# ================================================================== movement (plastic-armoured knights)
+for v in range(5):
+    b = L(0.18)
+    mix(b, thump(110 + v * 9, 70, 0.12, 40, 0.9)); mix(b, plastic_hit(0.1, 1300 + v * 160, 0.55), 0.004); mix(b, click(0.01, 3800 + v * 300, 0.25), 0.03)
+    save('Movement', f'step_{v}', b, 0.5)
+b = L(0.35); mix(b, burst(0.3, 400, 2200, 9, 0.6, 'bp', 1.3)); mix(b, clank(1700, 0.15, 0.2, k=30)); mix(b, plastic_hit(0.1, 1500, 0.4)); save('Movement', 'jump', b, 0.5)
+b = L(0.4); mix(b, thump(100, 50, 0.3, 16, 1.0)); mix(b, plastic_hit(0.2, 1000, 0.7)); mix(b, clank(1500, 0.15, 0.2, k=30), 0.02); save('Movement', 'land', b, 0.6)
+b = L(0.7); mix(b, thump(80, 32, 0.6, 7, 1.0)); mix(b, plastic_hit(0.4, 700, 0.9)); mix(b, burst(0.4, 1500, 200, 7, 0.5)); save('Movement', 'land_heavy', reverb(drive(b, 1.6), 0.15, 0.3), 0.75)
+x = biquad(noise(2.2), 'bp', 700, 0.8); y = biquad(noise(2.2), 'lp', 400)
+w = [x[i] * (0.6 + 0.3 * math.sin(i / SR * TWO_PI * 0.9)) + y[i] * 0.6 for i in range(len(x))]
+save('Movement', 'fall_wind', make_loop(w, 0.5), 0.55, False)
+for v in range(2):
+    b = L(0.3); mix(b, thump(170 - v * 20, 90, 0.2, 22, 0.9)); mix(b, plastic_hit(0.2, 1600 - v * 300, 0.8)); mix(b, clank(900 + v * 200, 0.2, 0.25, k=22)); save('Movement', f'hurt_{v}', b, 0.6)
+b = L(1.2); mix(b, thump(130, 40, 0.6, 5, 0.9))
+for j in range(9): mix(b, plastic_hit(0.15, random.uniform(800, 2000), random.uniform(0.3, 0.7)), 0.05 + j * 0.07 + random.uniform(0, 0.03))
+mix(b, gain(mul(osc(400, 0.9, 'tri', 120), expdecay(int(SR * 0.9), 3)), 0.25), 0.1)
+save('Movement', 'death', reverb(b, 0.18, 0.4), 0.7)
+b = L(1.0); mix(b, gain(mul(osc(300, 0.8, 'sine', 1200, 0.7), env(int(SR * 0.8), 0.3, 0.2, 0.6, 0.3)), 0.5)); mix(b, burst(0.8, 2000, 8000, 4, 0.25, 'hp'))
+for j, s in enumerate((0, 4, 7, 12)): mix(b, gain(mul(osc(523.25 * 2 ** (s / 12), 0.3), expdecay(int(SR * 0.3), 9)), 0.25), 0.45 + j * 0.06)
+save('Movement', 'respawn', reverb(b, 0.25, 0.4), 0.6)
+b = L(0.9); mix(b, gain(mul(osc(140, 0.7, 'sine', 700, 0.5), expdecay(int(SR * 0.7), 3)), 0.8)); mix(b, burst(0.6, 600, 5000, 4, 0.5, 'bp', 1.0)); mix(b, thump(90, 40, 0.3, 14, 0.8))
+save('Movement', 'megajump', reverb(drive(b, 1.5), 0.2, 0.3), 0.7)
+
+# ================================================================== cannons
+b = L(0.45); mix(b, clank(260, 0.4, 0.8, k=10)); mix(b, thump(140, 80, 0.2, 18, 0.7)); mix(b, click(0.015, 2000, 0.8), 0.08); save('Cannons', 'cannon_enter', b, 0.6)
+n = int(SR * 0.9); grind = biquad(noise(0.9), 'bp', 450, 4.0); gear = osc(38, 0.9, 'square')
+b = [grind[i] * 0.6 + gear[i] * 0.12 for i in range(n)]
+for j in range(9): mix(b, click(0.01, 1400, 0.4), j * 0.1)
+save('Cannons', 'cannon_turn', make_loop(b, 0.15), 0.45, False)
+b = L(0.06); mix(b, click(0.01, 2600, 1.0)); mix(b, gain(osc(1800, 0.04, 'sine'), 0.3)); save('Cannons', 'cannon_power', b, 0.4)
+b = L(1.9); mix(b, thump(70, 28, 1.2, 3.6, 1.0)); mix(b, burst(1.4, 2600, 150, 3.4, 0.9)); mix(b, burst(1.0, 400, 3000, 3.2, 0.45, 'bp', 0.8), 0.08); mix(b, clank(180, 0.6, 0.3, k=6))
+save('Cannons', 'cannon_fire', reverb(drive(b, 2.6), 0.25, 0.7))
+b = L(1.1); mix(b, clank(200, 0.9, 0.9, k=5)); mix(b, thump(90, 35, 0.6, 7, 0.9)); mix(b, burst(0.8, 2500, 300, 5, 0.6)); save('Cannons', 'cannon_drop', reverb(b, 0.2, 0.4), 0.75)
+
+# ================================================================== events
+x = biquad(noise(2.0), 'bp', 900, 0.7); y = biquad(noise(2.0, 'brown'), 'lp', 220)
+w = [x[i] * (0.7 + 0.3 * math.sin(i / SR * TWO_PI * 7.3)) + y[i] * 0.9 for i in range(len(x))]
+save('Events', 'meteor_fall', make_loop(w, 0.4), 0.6, False)
+y = biquad(noise(4.0, 'brown'), 'lp', 90); z = biquad(noise(4.0), 'bp', 160, 1.0)
+w = [y[i] * (0.8 + 0.2 * math.sin(i / SR * TWO_PI * 3.1)) + z[i] * 0.25 * (0.5 + 0.5 * math.sin(i / SR * TWO_PI * 0.7)) for i in range(len(y))]
+save('Events', 'quake_rumble', make_loop(w, 0.8), 0.8, False)
+for v in range(3):
+    b = L(0.7); mix(b, burst(0.08, 4500 - v * 600, 1200, 30, 1.0, 'bp', 2.0))
+    for j in range(5): mix(b, click(0.012, random.uniform(900, 2500), random.uniform(0.3, 0.8)), 0.02 + j * random.uniform(0.02, 0.06))
+    mix(b, thump(90, 50, 0.4, 9, 0.5), 0.03); save('Events', f'quake_crack_{v}', reverb(b, 0.2, 0.4), 0.7)
+x = biquad(noise(6.0), 'bp', 500, 0.6); hi = biquad(noise(6.0), 'bp', 1800, 2.5)
+w = []
+for i in range(len(x)):
+    t = i / SR; g = 0.55 + 0.25 * math.sin(t * 1.1) + 0.2 * math.sin(t * 2.7 + 1.0)
+    w.append(x[i] * g + hi[i] * 0.15 * max(0.0, math.sin(t * 0.8)))
+save('Events', 'wind_loop', make_loop(w, 1.0), 0.6, False)
+n = int(SR * 0.6); b = [0.0] * n
+for j in range(8): mix(b, burst(0.06, 2000, 700, 40, 0.7, 'bp', 1.0), j * 0.075)
+save('Events', 'crate_flutter', make_loop(b + [0.0] * int(SR * 0.1), 0.1), 0.4, False)
+b = L(0.5); mix(b, thump(110, 55, 0.35, 12, 1.0)); mix(b, plastic_hit(0.25, 600, 0.8)); mix(b, click(0.02, 1200, 0.5), 0.03); save('Events', 'crate_land', b, 0.65)
+b = L(0.7); mix(b, click(0.015, 2500, 0.9)); mix(b, clank(800, 0.2, 0.3, k=20), 0.02)
+for j, s in enumerate((0, 7, 12)): mix(b, gain(mul(osc(659.25 * 2 ** (s / 12), 0.3), expdecay(int(SR * 0.3), 8)), 0.3), 0.1 + j * 0.07)
+save('Events', 'crate_open', reverb(b, 0.2, 0.3), 0.6)
+
+# ================================================================== destruction
+for v in range(3):
+    b = L(0.55); mix(b, plastic_hit(0.35, 650 + v * 220, 1.0)); mix(b, burst(0.4, 3500, 400, 9, 0.5))
+    for j in range(4): mix(b, plastic_hit(0.08, random.uniform(1200, 2600), 0.25), 0.05 + j * 0.05)
+    save('Destruction', f'block_break_{v}', b, 0.7)
+b = L(1.6); mix(b, thump(80, 35, 0.9, 4.5, 0.9)); mix(b, burst(1.4, 2200, 200, 3, 0.8))
+for j in range(22): mix(b, plastic_hit(0.12, random.uniform(500, 2400), random.uniform(0.2, 0.6)), random.uniform(0.02, 1.1))
+save('Destruction', 'block_break_big', reverb(b, 0.2, 0.5), 0.8)
+b = L(2.8); mix(b, thump(60, 25, 2.0, 2.2, 1.0)); mix(b, burst(2.6, 1200, 120, 1.6, 0.9))
+for j in range(40): mix(b, plastic_hit(0.14, random.uniform(400, 2000), random.uniform(0.2, 0.55)), random.uniform(0.05, 2.2))
+save('Destruction', 'collapse_big', reverb(drive(b, 1.8), 0.25, 0.8), 0.85)
+b = L(0.9); mix(b, gain(mul(biquad(osc(140, 0.6, 'saw', 95), 'bp', 700, 3.0), expdecay(int(SR * 0.6), 4)), 0.7)); mix(b, burst(0.1, 5000, 1500, 35, 0.9, 'bp', 2.0), 0.45); mix(b, thump(100, 45, 0.4, 9, 0.6), 0.47)
+save('Destruction', 'support_loss', reverb(b, 0.2, 0.4), 0.7)
+for v in range(3):
+    b = L(0.3); mix(b, plastic_hit(0.22, 500 + v * 200, 1.0)); mix(b, thump(90 + v * 15, 45, 0.2, 18, 0.6)); save('Destruction', f'debris_hit_{v}', b, 0.6)
+b = L(1.4); mix(b, gain(mul(osc(800, 1.0, 'square', 60, 0.8), expdecay(int(SR * 1.0), 2.5)), 0.35)); mix(b, burst(0.6, 6000, 600, 6, 0.5, 'bp', 1.5)); mix(b, plastic_hit(0.4, 700, 0.8), 0.3); mix(b, thump(90, 35, 0.5, 6, 0.7), 0.3)
+save('Destruction', 'spawner_lost', reverb(b, 0.2, 0.4), 0.75)
+b = L(3.4); mix(b, gain(mul(biquad(osc(90, 1.2, 'saw', 55), 'bp', 500, 2.5), env(int(SR * 1.2), 0.2, 0.3, 0.7, 0.4)), 0.6))
+mix(b, thump(55, 22, 2.2, 1.8, 1.0), 1.0); mix(b, burst(2.2, 1500, 100, 1.8, 0.9), 1.0)
+for j in range(30): mix(b, plastic_hit(0.14, random.uniform(400, 1800), random.uniform(0.2, 0.5)), random.uniform(1.0, 2.9))
+save('Destruction', 'bridge_collapse', reverb(drive(b, 1.8), 0.25, 0.8), 0.85)
+
+# ================================================================== power-ups
+b = L(0.8); mix(b, gain(mul(osc(220, 0.7, 'sine', 440), env(int(SR * 0.7), 0.05, 0.2, 0.5, 0.3)), 0.5)); mix(b, gain(mul(osc(660, 0.7, 'sine', 880), env(int(SR * 0.7), 0.05, 0.2, 0.4, 0.3)), 0.3)); mix(b, burst(0.6, 6000, 9000, 5, 0.2, 'hp'))
+save('Powerups', 'pw_shield', reverb(b, 0.2, 0.3), 0.55)
+b = L(0.8)
+for j, s in enumerate((0, 4, 7, 12, 16)): mix(b, gain(mul(osc(523.25 * 2 ** (s / 12), 0.35), expdecay(int(SR * 0.35), 8)), 0.3), j * 0.06)
+mix(b, burst(0.6, 6000, 10000, 5, 0.2, 'hp'))
+save('Powerups', 'pw_heal', reverb(b, 0.2, 0.3), 0.55)
+b = L(0.6); mix(b, burst(0.5, 400, 6000, 5, 0.8, 'bp', 1.2)); mix(b, gain(mul(osc(300, 0.4, 'tri', 1200), expdecay(int(SR * 0.4), 5)), 0.3)); save('Powerups', 'pw_speed', b, 0.55)
+b = L(0.6)
+for j, s in enumerate((0, 7, 12)): mix(b, gain(mul(osc(440 * 2 ** (s / 12), 0.25, 'square'), expdecay(int(SR * 0.25), 10)), 0.2), j * 0.07)
+save('Powerups', 'pw_generic', reverb(b, 0.2, 0.3), 0.5)
+b = L(0.7); mix(b, gain(mul(osc(500, 0.6, 'saw', 180), expdecay(int(SR * 0.6), 4)), 0.4)); mix(b, gain(mul(osc(507, 0.6, 'saw', 183), expdecay(int(SR * 0.6), 4)), 0.4)); save('Powerups', 'pw_curse', b, 0.5)
+n = int(SR * 3.0); b = [0.0] * n; o1 = osc(180, 3.0, 'sine'); o2 = osc(186, 3.0, 'sine'); nz = biquad(noise(3.0), 'lp', 600)
+for i in range(n):
+    t = i / SR; b[i] = (o1[i] + o2[i]) * 0.25 * (0.6 + 0.4 * math.sin(t * TWO_PI * 0.5)) + nz[i] * 0.2
+save('Powerups', 'drunk_loop', make_loop(b, 0.6), 0.35, False)
+
+# ================================================================== ambience
+x = biquad(noise(8.0), 'bp', 350, 0.5); y = biquad(noise(8.0, 'brown'), 'lp', 150)
+w = [x[i] * (0.5 + 0.3 * math.sin(i / SR * 0.6) + 0.2 * math.sin(i / SR * 1.9)) + y[i] * 0.5 for i in range(len(x))]
+save('Ambience', 'amb_wind', make_loop(w, 1.5), 0.35, False)
+for v in range(2):
+    b = L(1.2); cr = biquad(osc(70 + v * 25, 0.9, 'saw', 55 + v * 20), 'bp', 600 + v * 200, 4.0)
+    mix(b, gain(mul(cr, env(len(cr), 0.15, 0.2, 0.6, 0.4)), 0.6), 0.05)
+    for j in range(6): mix(b, click(0.01, random.uniform(600, 1400), 0.3), 0.1 + j * 0.12)
+    save('Ambience', f'amb_creak_{v}', reverb(b, 0.25, 0.5), 0.45)

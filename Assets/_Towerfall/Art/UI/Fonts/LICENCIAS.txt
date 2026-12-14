@@ -1,0 +1,4 @@
+Fuentes del HUD de Towerfall (2026-12-12)
+- Russo One (RussoOne-Regular.ttf): Copyright (c) 2011-2012 Jovanny Lemonad. SIL Open Font License 1.1 -> RussoOne-OFL.txt
+- Rajdhani (Rajdhani-Bold.ttf, Rajdhani-SemiBold.ttf): Copyright (c) 2014 Indian Type Foundry. SIL Open Font License 1.1 -> Rajdhani-OFL.txt
+Origen: repositorio oficial de Google Fonts (github.com/google/fonts, carpeta ofl). La licencia OFL permite incluirlas en el juego.

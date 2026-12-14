@@ -99,7 +99,9 @@ public class GreatSwordAttackTest : MonoBehaviour
         lMid = B(HumanBodyBones.LeftMiddleProximal); lIdx = B(HumanBodyBones.LeftIndexProximal); lLit = B(HumanBodyBones.LeftLittleProximal);
         gameObject.AddComponent<GreatSwordAttackBefore>().owner = this;
         gameObject.AddComponent<GreatSwordAttackAfterFirstPerson>().owner = this;
-        if (showImpactMarker)
+        // Debug marker only. Shader.Find returns null in a player build when no material uses the shader (it is
+        // stripped): without this guard the exception aborted Start before "ready", so the attack never worked there.
+        if (showImpactMarker && Shader.Find("Universal Render Pipeline/Unlit") != null)
         {
             var m = GameObject.CreatePrimitive(PrimitiveType.Sphere); m.name = "Ventana de impacto (marcador visual)"; m.hideFlags = HideFlags.DontSave;
             Destroy(m.GetComponent<Collider>()); m.transform.localScale = Vector3.one * 0.07f;
@@ -117,11 +119,33 @@ public class GreatSwordAttackTest : MonoBehaviour
 
     void Update()
     {
+        if (ready && upperBodyWhileRunning) SwitchToUpperBodyIfMoving();
         if (!ready || !readInput) return;
         var kb = Keyboard.current; var mouse = Mouse.current;
         if (kb != null && kb.uKey.wasPressedThisFrame) upperBodyWhileRunning = !upperBodyWhileRunning;
         if ((mouse != null && mouse.leftButton.wasPressedThisFrame) || (kb != null && kb.fKey.wasPressedThisFrame)) Attack();
     }
+
+    /// <summary>
+    /// 2026-12-12 (user: the feet stood still while advancing during the attack): a full-body attack that started standing
+    /// moves to the upper-body layer, at the same moment of the swing, as soon as the player walks; the base layer crossfades
+    /// to the walk / run so the legs keep stepping. The swing, its frames and the hit timing do not change.
+    /// </summary>
+    void SwitchToUpperBodyIfMoving()
+    {
+        if (an == null || an.layerCount <= upperLayer || an.GetFloat(grip.speedParam) < 0.5f) return;
+        float t;
+        var cur = an.GetCurrentAnimatorStateInfo(0);
+        if (an.IsInTransition(0)) { var nxt = an.GetNextAnimatorStateInfo(0); if (!nxt.IsName(attackState)) return; t = nxt.normalizedTime; }
+        else if (cur.IsName(attackState)) t = cur.normalizedTime;
+        else return;
+        if (t >= 0.97f) return;
+        an.Play(attackState, upperLayer, t);
+        upperWeight = 1f; an.SetLayerWeight(upperLayer, 1f);
+        an.CrossFade("Run", 0.15f, 0);
+        SwitchedToUpper++;
+    }
+    public int SwitchedToUpper { get; private set; }
 
     /// <summary>Starts the normal attack (test input; public for the probes).</summary>
     public void Attack()
@@ -145,7 +169,7 @@ public class GreatSwordAttackTest : MonoBehaviour
         {
             var cur = an.GetCurrentAnimatorStateInfo(upperLayer); var nxt = an.GetNextAnimatorStateInfo(upperLayer); bool tr = an.IsInTransition(upperLayer);
             bool playing = cur.IsName(attackState) || (tr && nxt.IsName(attackState));
-            bool ending = cur.IsName(attackState) && cur.normalizedTime > 1f - upperLayerFade / 1.267f;
+            bool ending = cur.IsName(attackState) && cur.normalizedTime > 1f - upperLayerFade / Mathf.Max(0.2f, cur.length);   // real state length (speed included)
             float target = playing && !ending ? 1f : 0f;
             upperWeight = Mathf.MoveTowards(upperWeight, target, Time.deltaTime / Mathf.Max(0.01f, upperLayerFade));
             an.SetLayerWeight(upperLayer, upperWeight);

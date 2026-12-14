@@ -1,0 +1,147 @@
+# Original MENU / RESULTS sound effects for Towerfall (2026-12-13), synthesised from scratch (no samples, no downloads).
+# Same helpers as Audio/HUD/synth_hud.py.txt. Run: python synth_ui.py.txt <folder>
+import math, random, struct, wave, os, sys
+
+SR = 44100
+OUT = sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
+random.seed(7)
+
+def env_adsr(t, dur, a=0.005, d=0.08, s=0.6, r=0.15):
+    if t < a: return t / a
+    if t < a + d: return 1 - (1 - s) * (t - a) / d
+    if t < dur - r: return s
+    return max(0.0, s * (dur - t) / r)
+
+def blank(sec): return [0.0] * int(SR * sec)
+
+def add(buf, start, sig):
+    i0 = int(start * SR)
+    for i, v in enumerate(sig):
+        j = i0 + i
+        if j < len(buf): buf[j] += v
+
+def tone(freq, dur, kind='sine', amp=0.5, a=0.004, d=0.06, s=0.5, r=0.12, glide=None, fm=0.0, fmratio=2.0):
+    n = int(SR * dur); out = []; ph = 0.0; mph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = freq if glide is None else freq * (glide / freq) ** (t / dur)
+        mph += 2 * math.pi * f * fmratio / SR
+        mod = fm * math.sin(mph) * math.exp(-t * 6)
+        ph += 2 * math.pi * f / SR
+        x = ph + mod
+        if kind == 'sine': v = math.sin(x)
+        elif kind == 'tri': v = 2 / math.pi * math.asin(math.sin(x))
+        elif kind == 'square': v = 0.6 * (math.sin(x) + math.sin(3 * x) / 3 + math.sin(5 * x) / 5)
+        elif kind == 'saw': v = 0.5 * sum(math.sin(k * x) / k for k in range(1, 7))
+        out.append(v * amp * env_adsr(t, dur, a, d, s, r))
+    return out
+
+def noise(dur, amp=0.4, lp_from=2000, lp_to=200, a=0.01, r=0.2, hp=False):
+    n = int(SR * dur); out = []; y = 0.0; prev = 0.0
+    for i in range(n):
+        t = i / SR
+        fc = lp_from * (lp_to / lp_from) ** (t / dur)
+        k = 1 - math.exp(-2 * math.pi * fc / SR)
+        x = random.uniform(-1, 1)
+        y += k * (x - y)
+        v = (y - prev) if hp else y
+        prev = y
+        e = min(1.0, t / a) * (1.0 if t < dur - r else max(0.0, (dur - t) / r))
+        out.append(v * amp * e * (3 if hp else 1.6))
+    return out
+
+def reverb(buf, mix=0.18):
+    out = list(buf) + [0.0] * int(SR * 0.4)
+    for delay, g in ((0.031, 0.5), (0.047, 0.42), (0.067, 0.35), (0.089, 0.28)):
+        dly = int(delay * SR)
+        for i in range(dly, len(out)):
+            out[i] += out[i - dly] * g * mix
+    return out
+
+def save(name, buf, peak=0.6):
+    m = max(1e-6, max(abs(v) for v in buf))
+    buf = [v / m * peak for v in buf]
+    # 5 ms fade in/out against clicks
+    f = int(0.005 * SR)
+    for i in range(f): buf[i] *= i / f; buf[-1 - i] *= i / f
+    with wave.open(os.path.join(OUT, name + '.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(b''.join(struct.pack('<h', int(max(-1, min(1, v)) * 32767)) for v in buf))
+    print(name, round(len(buf) / SR, 2), 's')
+
+N = lambda semis: 440.0 * 2 ** ((semis - 9) / 12.0)   # semitones from C4
+
+random.seed(13)
+
+# hover: very short soft tick (quiet, never tiring)
+b = blank(0.06)
+add(b, 0, tone(N(36), 0.04, 'sine', 0.35, a=0.001, d=0.015, s=0.3, r=0.02))
+add(b, 0, noise(0.02, 0.12, 9000, 5000, a=0.001, r=0.015, hp=True))
+save('ui_hover', b, 0.25)
+
+# confirm: punchy up blip pair
+b = blank(0.3)
+add(b, 0, tone(N(24), 0.08, 'square', 0.35, a=0.001, s=0.5, r=0.04))
+add(b, 0.05, tone(N(31), 0.16, 'sine', 0.45, fm=1.5, fmratio=2.0, r=0.12))
+add(b, 0, noise(0.05, 0.15, 6000, 1500, a=0.001, r=0.04))
+save('ui_confirm', reverb(b, 0.12), 0.45)
+
+# back: soft down blip pair
+b = blank(0.3)
+add(b, 0, tone(N(26), 0.07, 'tri', 0.4, a=0.001, r=0.04))
+add(b, 0.05, tone(N(19), 0.14, 'tri', 0.4, r=0.1))
+save('ui_back', reverb(b, 0.1), 0.38)
+
+# panel open: airy whoosh up
+b = blank(0.35)
+add(b, 0, noise(0.3, 0.3, 500, 4500, a=0.08, r=0.15, hp=True))
+add(b, 0.02, tone(300, 0.25, 'sine', 0.12, a=0.05, s=0.6, r=0.12, glide=700))
+save('ui_panel', b, 0.3)
+
+# JUGAR: big arcade start (sub hit + rising chord)
+b = blank(0.9)
+add(b, 0, tone(110, 0.3, 'sine', 0.7, a=0.002, d=0.12, s=0.3, r=0.15, glide=55))
+add(b, 0, noise(0.18, 0.25, 5000, 400, a=0.001, r=0.15))
+for i, s in enumerate((19, 24, 28, 31)):
+    add(b, 0.06 + i * 0.045, tone(N(s), 0.4, 'square', 0.16, a=0.002, s=0.5, r=0.25))
+add(b, 0.22, tone(N(36), 0.45, 'sine', 0.3, fm=2.0, fmratio=3.0, r=0.3))
+save('ui_play', reverb(b, 0.22), 0.55)
+
+# VICTORY: fanfare (rising arpeggio + bright held chord + sparkles + sub)
+b = blank(2.6)
+add(b, 0, tone(80, 0.6, 'sine', 0.8, a=0.002, d=0.25, s=0.3, r=0.3, glide=40))
+add(b, 0, noise(0.3, 0.3, 6000, 300, a=0.001, r=0.25))
+for i, s in enumerate((12, 16, 19, 24)):
+    add(b, 0.05 + i * 0.09, tone(N(s), 0.3, 'square', 0.2, a=0.002, s=0.5, r=0.15))
+for s in (24, 28, 31, 36):
+    add(b, 0.45, tone(N(s), 1.6, 'saw', 0.08, a=0.04, s=0.8, r=0.8))
+    add(b, 0.45, tone(N(s), 1.6, 'square', 0.06, a=0.04, s=0.7, r=0.8))
+for i, s in enumerate((36, 40, 43, 48, 43, 48)):
+    add(b, 0.5 + i * 0.12, tone(N(s), 0.4, 'sine', 0.22, fm=3.0, fmratio=3.5, r=0.3))
+add(b, 0.5, noise(1.6, 0.1, 11000, 7000, a=0.3, r=0.9, hp=True))
+save('res_victory', reverb(b, 0.3), 0.62)
+
+# DEFEAT: short playful "wah-wah" descent (not sad: arcade game-over)
+b = blank(1.7)
+for i, (s, d) in enumerate(((19, 0.22), (18, 0.22), (17, 0.22))):
+    add(b, i * 0.25, tone(N(s), d, 'square', 0.22, a=0.004, s=0.7, r=0.06))
+    add(b, i * 0.25, tone(N(s) * 1.005, d, 'saw', 0.1, a=0.004, s=0.7, r=0.06))
+add(b, 0.75, tone(N(16), 0.8, 'square', 0.22, a=0.004, s=0.7, r=0.4, glide=N(10)))
+add(b, 0.75, tone(N(16) * 1.006, 0.8, 'saw', 0.1, a=0.004, s=0.7, r=0.4, glide=N(10) * 1.006))
+add(b, 0.75, tone(65, 0.4, 'sine', 0.5, a=0.002, d=0.2, s=0.3, r=0.15))
+save('res_defeat', reverb(b, 0.2), 0.5)
+
+# MVP reveal: gold shimmer swell + crown chime
+b = blank(1.5)
+add(b, 0, noise(0.6, 0.2, 800, 9000, a=0.45, r=0.15, hp=True))
+add(b, 0.5, tone(90, 0.35, 'sine', 0.6, a=0.002, d=0.15, s=0.3, r=0.15, glide=50))
+for i, s in enumerate((31, 35, 38, 43)):
+    add(b, 0.5 + i * 0.05, tone(N(s), 0.7, 'sine', 0.25, fm=3.0, fmratio=3.5, r=0.5))
+add(b, 0.55, noise(0.8, 0.08, 12000, 8000, a=0.05, r=0.6, hp=True))
+save('res_mvp', reverb(b, 0.3), 0.55)
+
+# stats row / number tick
+b = blank(0.08)
+add(b, 0, tone(N(31), 0.05, 'square', 0.3, a=0.001, d=0.01, s=0.3, r=0.03))
+save('res_row', b, 0.3)

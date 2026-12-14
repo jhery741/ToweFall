@@ -1,0 +1,7 @@
+Musica de Towerfall (aportada por el equipo, 2026-12-13). Solo suena en los menus, en este orden y en bucle:
+1. music_korg.mp3: "The Korg M1 Organ sound - Famous 90's Dance songs [BcUp6JdTqcU].mp3", descarga de YouTube.
+   Contiene fragmentos de canciones conocidas: derechos de terceros NO aclarados. Solo para uso privado del equipo;
+   sustituir antes de publicar el juego. Empieza siempre desde el principio (su intro) al abrir el menu.
+2. music_mountain.mp3: "the_mountain-game-game-music-508018.mp3", por el nombre de Pixabay (artista the_mountain);
+   licencia de contenido de Pixabay (uso gratuito en juegos). Licencia no verificada en la web.
+En la partida no hay musica.

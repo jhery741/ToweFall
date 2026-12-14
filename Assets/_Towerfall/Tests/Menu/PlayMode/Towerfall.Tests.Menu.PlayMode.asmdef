@@ -1,0 +1,31 @@
+{
+    "name": "Towerfall.Tests.Menu.PlayMode",
+    "rootNamespace": "Towerfall.Tests.Menu",
+    "references": [
+        "Towerfall.Menu",
+        "Towerfall.NetGame",
+        "Towerfall.Netcode",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
+        "Unity.Networking.Transport",
+        "Towerfall.Runtime",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

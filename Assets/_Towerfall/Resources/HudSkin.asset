@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24949ebbe01520745bf4649de49078bd, type: 3}
+  m_Name: HudSkin
+  m_EditorClassIdentifier: Towerfall.NetGame::Towerfall.NetGame.HudSkin
+  Title: {fileID: 11400000, guid: fb07a67dba3b8a740a1b0387006a4b04, type: 2}
+  Body: {fileID: 11400000, guid: 9acf83c2337a7d54cbf7e66c86669ced, type: 2}
+  BodySemi: {fileID: 11400000, guid: 10f544c89e664604b8eac40fcc2a7983, type: 2}
+  PanelFill: {fileID: 21300000, guid: 23c16ec1dcb8c764b97450e116785f51, type: 3}
+  PanelFrame: {fileID: 21300000, guid: d4a9780d9b7d6fc4baad804b4c332b1f, type: 3}
+  HexFill: {fileID: 21300000, guid: 5b972887ceacbda40ae247cded7e5969, type: 3}
+  HexFrame: {fileID: 21300000, guid: f3c610613a0d81d47a33d2c062948165, type: 3}
+  BadgeFill: {fileID: 21300000, guid: b7ced70795522614095ee7126b48452f, type: 3}
+  BadgeFrame: {fileID: 21300000, guid: e3a10c1a06c67bf4f90b9f610ce0dc7c, type: 3}
+  TagFill: {fileID: 21300000, guid: 8d6055ed23512bc439317b1c86ea4bbb, type: 3}
+  BarFill: {fileID: 21300000, guid: 39dd9187834a7994388f5feecd1b4039, type: 3}
+  BarFrame: {fileID: 21300000, guid: e7034ba67c2fb7d48b8ebd2567df143e, type: 3}
+  Glow: {fileID: 21300000, guid: 70b6fb8934d1789428eaf2ac63516d7b, type: 3}
+  GlowRing: {fileID: 21300000, guid: 1f297bfc8f742294192a93b8272241f6, type: 3}
+  Spark: {fileID: 21300000, guid: 85bfe7ea1655d194f894a47069e1806e, type: 3}
+  LineGlow: {fileID: 21300000, guid: d51eb5c68fc7b18478482a22c29ec263, type: 3}
+  TopBlue: {fileID: 21300000, guid: 32e46ff4a5a9c9c44b5862d001f13b4c, type: 3}
+  TopRed: {fileID: 21300000, guid: 39ae2162a822c4c448d5135ac33e674a, type: 3}
+  TopCentre: {fileID: 21300000, guid: 75237cae618a2d44f8fcf775c688f095, type: 3}
+  TopTimer: {fileID: 21300000, guid: ceb15628cedc16840ad7050dd3b58d8c, type: 3}
+  WheelDisc: {fileID: 21300000, guid: 141aa34c7eaf8324caffe330df82c09a, type: 3}
+  WheelRing: {fileID: 21300000, guid: 169c05b19c817c04db1157e8bd97bf67, type: 3}
+  WheelHub: {fileID: 21300000, guid: dc2f6d466f39a51429bed8b771ce7ca6, type: 3}
+  WheelPointer: {fileID: 21300000, guid: 6f7c334d252b63348a83b7f26e1fdf17, type: 3}
+  WheelHighlight: {fileID: 21300000, guid: c81abf6c3d23e8943883d42443b2b758, type: 3}
+  WheelBridge: {fileID: 2800000, guid: 554bac93cf944e6488562bdcbb3a1519, type: 3}
+  Abilities:
+  - {fileID: 21300000, guid: 704dbfd05bc811a47abc2b7aa9cdfcc3, type: 3}
+  - {fileID: 21300000, guid: e915ac2f01c230a4abf0f5c6dad60741, type: 3}
+  - {fileID: 21300000, guid: ea283bc45c7e9bb4492393a9f716a748, type: 3}
+  - {fileID: 21300000, guid: 96067fee1913b5343ab794e67de03310, type: 3}
+  - {fileID: 21300000, guid: 00291ed9f5dea154aa6175193e4029b0, type: 3}
+  - {fileID: 21300000, guid: 4a05a5be29c1f674ebabf7026395bc86, type: 3}
+  - {fileID: 21300000, guid: 9517ea22550feee4dacab820aabc6357, type: 3}
+  - {fileID: 21300000, guid: bd7f12fb0beba3d40ad6404b3e56cb21, type: 3}
+  - {fileID: 21300000, guid: 30e524bb257e60d4e8cfe88242a2d6c5, type: 3}
+  - {fileID: 21300000, guid: ba70dea44072d2e4383f7065f418d323, type: 3}
+  - {fileID: 21300000, guid: 36aaf21ccb4a17f46abccb5705f5ee48, type: 3}
+  - {fileID: 21300000, guid: 328b7918382ea4641912597be6f8151b, type: 3}
+  - {fileID: 21300000, guid: 696949c11f3ea62439c8acfb73b7bd9a, type: 3}
+  - {fileID: 21300000, guid: 7c1ec2046c27ec9449ee7ff4beff88e6, type: 3}
+  - {fileID: 21300000, guid: ba796efa44c8d134b9962df206149e70, type: 3}
+  IconBomb: {fileID: 21300000, guid: 9419209c070de014cac6d8e72edd6501, type: 3}
+  IconHook: {fileID: 21300000, guid: c41596a2800366347ad74e1e69709b13, type: 3}
+  IconMine: {fileID: 21300000, guid: 8f280d4fb0f8e03468e6932f6251c33a, type: 3}
+  IconWave: {fileID: 21300000, guid: 0195f68a4391d264f817ef503a0667d3, type: 3}
+  IconGuard: {fileID: 21300000, guid: ce30dcac0f56750489a46d9b4707aeec, type: 3}
+  IconMeteor: {fileID: 21300000, guid: f2cc44d0e445bdf4990648d2d4bf7eb5, type: 3}
+  IconQuake: {fileID: 21300000, guid: 2b794f8ffbef14f4389e8e40279ea986, type: 3}
+  IconWind: {fileID: 21300000, guid: 57a59e0fa05d6fc4a9e24b0f3b914a29, type: 3}
+  IconCrate: {fileID: 21300000, guid: 88fc6e2cd74251744b360f7f120e35f1, type: 3}
+  IconTower: {fileID: 21300000, guid: 896a5a152ad145b4e8d6768e79d4d4df, type: 3}
+  IconClock: {fileID: 21300000, guid: fef721c9c91cf554eadbd60aad7abff8, type: 3}
+  IconWarning: {fileID: 21300000, guid: 0d4aaaead6e4b434881e4f013cd9e457, type: 3}
+  IconHealth: {fileID: 21300000, guid: 387652f5622dcef44907bed5505ed202, type: 3}
+  IconCrown: {fileID: 21300000, guid: 579762e6e29ea7343a739342ce4e9424, type: 3}
+  IconArrow: {fileID: 21300000, guid: d9d2c78552394b14a9adf6a7fb0a0e4a, type: 3}
+  WheelAppear: {fileID: 8300000, guid: 9eea1590955084341a597475b77cad77, type: 3}
+  WheelTick: {fileID: 8300000, guid: b5b96418662057c45a204313b0d0028d, type: 3}
+  WheelSlowdown: {fileID: 8300000, guid: 5e3321baffcfc56488d5ce854e1abd70, type: 3}
+  RewardCommon: {fileID: 8300000, guid: 8e52eeb78df731747a5253c821184615, type: 3}
+  RewardEpic: {fileID: 8300000, guid: 7d35aecc24462a041bbf775680f17398, type: 3}
+  RewardLegendary: {fileID: 8300000, guid: 3867ab0b79b0db54fa5f365db424ce56, type: 3}
+  Curse: {fileID: 8300000, guid: aadd9b2931b29444f9c60905579b04fa, type: 3}
+  AbilityEnd: {fileID: 8300000, guid: d54b82038b7811f45806d4f4ca055198, type: 3}
+  AlertMeteor: {fileID: 8300000, guid: eb2e5da3cf29fe34696d932024caf31c, type: 3}
+  AlertQuake: {fileID: 8300000, guid: 2a9f4f83e46f67c429d9e49b070d2fd3, type: 3}
+  AlertWind: {fileID: 8300000, guid: 1860a1fa3f0219f4896690ab2f295e78, type: 3}
+  AlertSupplies: {fileID: 8300000, guid: 31e208beaa5dd444cb00536f07b3779e, type: 3}
+  CooldownReady: {fileID: 8300000, guid: 3ae0f10d829570c47a981476f5303807, type: 3}

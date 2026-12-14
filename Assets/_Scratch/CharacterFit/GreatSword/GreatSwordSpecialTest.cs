@@ -133,7 +133,8 @@ public class GreatSwordSpecialTest : MonoBehaviour
         rToeEnd = rToe != null && rToe.childCount > 0 ? rToe.GetChild(0) : null; lToeEnd = lToe != null && lToe.childCount > 0 ? lToe.GetChild(0) : null;
         gameObject.AddComponent<GreatSwordSpecialBefore>().owner = this;
         gameObject.AddComponent<GreatSwordSpecialAfterFirstPerson>().owner = this;
-        if (showImpactMarker)
+        // Debug marker only (see GreatSwordAttackTest: the shader is stripped from player builds).
+        if (showImpactMarker && Shader.Find("Universal Render Pipeline/Unlit") != null)
         {   // flat disc on the ground, visual only (no collider)
             var m = GameObject.CreatePrimitive(PrimitiveType.Cylinder); m.name = "Impacto especial (marcador visual)"; m.hideFlags = HideFlags.DontSave;
             Destroy(m.GetComponent<Collider>()); m.transform.localScale = new Vector3(0.6f, 0.004f, 0.6f);
@@ -162,6 +163,17 @@ public class GreatSwordSpecialTest : MonoBehaviour
         if (!InLocomotion(an)) return;
         an.SetTrigger(specialTrigger);
         var copy = CopyAnimator(); if (copy != null) copy.SetTrigger(specialTrigger);
+    }
+
+    /// <summary>2026-12-12: the charge was cancelled (the player moved): back to Idle / Run at once, on the copy too.</summary>
+    public void CancelSpecial()
+    {
+        if (an == null) return;
+        an.ResetTrigger(specialTrigger);
+        if (Weight(an, 0, specialState, out _) > 0f) an.CrossFade(an.GetFloat(grip.speedParam) > 0.5f ? "Run" : "Idle", 0.12f, 0);
+        var copy = CopyAnimator();
+        if (copy != null) { copy.ResetTrigger(specialTrigger); if (Weight(copy, 0, specialState, out _) > 0f) copy.CrossFade("Idle", 0.12f, 0); }
+        if (marker) marker.gameObject.SetActive(false);
     }
 
     static bool InLocomotion(Animator a)

@@ -1,0 +1,48 @@
+# Match start countdown sounds for Towerfall (HOT STUDIOS, 2026-12-14), synthesised from scratch (no samples).
+# cd_tick: a punchy arcade beep for 3 / 2 / 1; cd_go: a rising major chord with a whoosh and a drum hit for "¡A LUCHAR!".
+# Run: python synth_countdown.py.txt <folder>
+import math, random, struct, wave, os, sys
+SR = 44100
+OUT = sys.argv[1]; random.seed(7)
+
+def save(name, buf, peak=0.8):
+    m = max(1e-6, max(abs(v) for v in buf)); buf = [v / m * peak for v in buf]
+    f = int(0.003 * SR)
+    for i in range(f): buf[i] *= i / f; buf[-1 - i] *= i / f
+    with wave.open(os.path.join(OUT, name + '.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(b''.join(struct.pack('<h', int(max(-1, min(1, v)) * 32767)) for v in buf))
+    print(name, round(len(buf) / SR, 2), 's')
+
+def sq(ph): return 1.0 if (ph % 1.0) < 0.5 else -1.0
+
+# tick: two stacked square waves (880 + 1320 Hz) with a tiny downward chirp, a soft click and a fast decay
+n = int(0.32 * SR); buf = []; p1 = p2 = 0.0
+for i in range(n):
+    t = i / SR
+    f = 880 * (1 + 0.08 * math.exp(-t * 60))
+    p1 += f / SR; p2 += f * 1.5 / SR
+    env = math.exp(-t * 11) * min(1, t / 0.002)
+    v = (0.6 * sq(p1) + 0.35 * sq(p2)) * env * 0.6 + math.sin(2 * math.pi * 1760 * t) * math.exp(-t * 40) * 0.3
+    v += (random.random() * 2 - 1) * math.exp(-t * 300) * 0.4
+    buf.append(v)
+save('cd_tick', buf, 0.7)
+
+# go: a rising arpeggio into a held major chord (C-E-G-C), square + saw, a noise whoosh and a low drum hit
+n = int(1.25 * SR); buf = [0.0] * n
+notes = [523.25, 659.25, 783.99, 1046.5]
+for k, f in enumerate(notes):
+    start = int(k * 0.06 * SR); ph = 0.0
+    for i in range(start, n):
+        t = (i - start) / SR
+        ph += f * (1 + 0.004 * math.sin(2 * math.pi * 6 * t)) / SR
+        env = min(1, t / 0.01) * (math.exp(-t * 1.6) if t < 1.0 else math.exp(-1.6) * max(0, 1 - (t - 1.0) / 0.2))
+        buf[i] += (0.45 * sq(ph) + 0.35 * (2 * (ph % 1) - 1)) * env * 0.25
+lp = 0.0
+for i in range(n):
+    t = i / SR
+    lp += 0.08 * ((random.random() * 2 - 1) - lp)
+    buf[i] += lp * 1.6 * math.exp(-((t - 0.12) ** 2) / 0.006)          # whoosh around 0.12 s
+    df = 55 + 90 * math.exp(-t * 30)
+    buf[i] += math.sin(2 * math.pi * df * t) * math.exp(-t * 9) * 0.9     # drum hit
+save('cd_go', buf, 0.85)

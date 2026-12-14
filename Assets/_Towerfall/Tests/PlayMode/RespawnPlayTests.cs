@@ -139,14 +139,16 @@ namespace Towerfall.Tests.PlayMode
             var p = player.LastSpawnPlatform;
             Assert.AreEqual(SpawnState.Available, p.State);
             AssertStandingOn(p, "first respawn");
-            Report($"Respawn: {p.name} (least recently used = first in registry order), player at {player.transform.position}");
+            Report($"Respawn: {p.name} (random), player at {player.transform.position}");
             yield return WaitGame(1f);
             Assert.Less(Vector3.Distance(player.transform.position, RespawnService.StandPoint(p)), 0.15f, "It stays standing on it.");
         }
 
         [UnityTest]
-        public IEnumerator Selection_IsLeastRecentlyUsed_AndDeterministic()
+        public IEnumerator Selection_IsRandom_NeverTwiceInARow_AndReachesEveryFloor()
         {
+            // 2026-12-13 (user's request): the respawn platform is random among the available ones (it used to be the
+            // least recently used, always starting with the first in order: the bottom floor)
             yield return LoadLab();
             var used = new List<SpawnPlatform>();
             for (int i = 0; i < 29; i++)
@@ -154,10 +156,13 @@ namespace Towerfall.Tests.PlayMode
                 yield return Fall();
                 used.Add(player.LastSpawnPlatform);
                 AssertStandingOn(player.LastSpawnPlatform, $"respawn {i}");
+                if (i > 0) Assert.AreNotSame(used[i - 1], used[i], $"respawn {i}: not twice in a row on the same platform");
             }
-            CollectionAssert.AreEqual(registry.All.Take(28).ToList(), used.Take(28).ToList(), "each platform once, in registry order");
-            Assert.AreSame(used[0], used[28], "then the least recently used again");
-            Report($"Selection: 29 respawns, {used.Take(28).Distinct().Count()} distinct platforms, 29th = {used[28].name}");
+            int distinct = used.Distinct().Count(), floors = used.Select(p => p.Level).Distinct().Count();
+            int allFloors = registry.All.Select(p => p.Level).Distinct().Count();
+            Report($"Selection: 29 respawns, {distinct} distinct platforms, floors {string.Join(",", used.Select(p => p.Level))}");
+            Assert.GreaterOrEqual(distinct, 12, "spread over many platforms (about 18 expected of 28)");
+            Assert.GreaterOrEqual(floors, Mathf.Min(allFloors, 4), "on several floors, not always the bottom one");
         }
 
         // ------------------------------------------------------------------- invalid ones

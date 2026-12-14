@@ -148,24 +148,55 @@ namespace Towerfall.Tests
         static SpawnCandidate Cand(Team t, long used, bool usable = true, bool reserved = false) =>
             new() { Team = t, LastUsed = used, Usable = usable, ReservedByOther = reserved };
 
-        [Test]
-        public void Selection_PicksTheLeastRecentlyUsed_TiesToTheStableOrder()
+        // 2026-12-13 (user's request): the platform is RANDOM among the usable ones of the team (the last used one left out
+        // when there is another choice). Roll is replaced here to make each case deterministic.
+        static int ChooseWith(List<SpawnCandidate> c, Team t, System.Func<int, int> roll, out int options)
         {
-            var c = new List<SpawnCandidate> { Cand(Team.Red, 5), Cand(Team.Red, 2), Cand(Team.Red, 9), Cand(Team.Red, 2) };
-            Assert.AreEqual(1, SpawnSelection.Choose(c, Team.Red));
+            var old = SpawnSelection.Roll; int seen = -1;
+            SpawnSelection.Roll = n => { seen = n; return roll(n); };
+            try { return SpawnSelection.Choose(c, t); } finally { SpawnSelection.Roll = old; options = seen; }
+        }
+
+        [Test]
+        public void Selection_IsRandomAmongTheUsable_SkipsUnusableReservedAndTheLastUsed()
+        {
+            var c = new List<SpawnCandidate> { Cand(Team.Red, 5), Cand(Team.Red, 2), Cand(Team.Red, 9), Cand(Team.Red, 0) };
+            Assert.AreEqual(0, ChooseWith(c, Team.Red, n => 0, out int opts)); Assert.AreEqual(3, opts, "the last used (9) left out");
+            Assert.AreEqual(3, ChooseWith(c, Team.Red, n => n - 1, out _), "any of them: the roll decides");
             c[1] = Cand(Team.Red, 2, usable: false);
-            Assert.AreEqual(3, SpawnSelection.Choose(c, Team.Red), "unusable skipped; then the oldest");
-            c[3] = Cand(Team.Red, 2, reserved: true);
-            Assert.AreEqual(0, SpawnSelection.Choose(c, Team.Red), "reserved by another player skipped");
+            c[3] = Cand(Team.Red, 0, reserved: true);
+            ChooseWith(c, Team.Red, n => 0, out opts);
+            Assert.AreEqual(1, opts, "unusable, reserved by another player and the last used are out: only #0 is left");
+            Assert.AreEqual(0, ChooseWith(c, Team.Red, n => 0, out _));
+            var one = new List<SpawnCandidate> { Cand(Team.Red, 9) };
+            Assert.AreEqual(0, SpawnSelection.Choose(one, Team.Red), "the only one, even if it was the last used");
             Assert.AreEqual(-1, SpawnSelection.Choose(new List<SpawnCandidate>(), Team.Red));
+        }
+
+        [Test]
+        public void Selection_RealRandom_ReachesEveryPlatform_NeverTheSameTwiceInARow()
+        {
+            var stamps = new long[7]; long counter = 0; var hits = new int[7]; int last = -1;
+            for (int i = 0; i < 700; i++)
+            {
+                var c = new List<SpawnCandidate>();
+                for (int k = 0; k < stamps.Length; k++) c.Add(Cand(Team.Red, stamps[k]));
+                int pick = SpawnSelection.Choose(c, Team.Red);
+                Assert.AreNotEqual(last, pick, "never twice in a row on the same platform");
+                hits[pick]++; stamps[pick] = ++counter; last = pick;
+            }
+            for (int k = 0; k < hits.Length; k++) Assert.Greater(hits[k], 40, $"platform {k} chosen {hits[k]} times of 700 (about 100 expected)");
         }
 
         [Test]
         public void Selection_NeverOffersAPlatformOfTheOtherTeam()
         {
             var c = new List<SpawnCandidate> { Cand(Team.Blue, 0), Cand(Team.Red, 7), Cand(Team.Blue, 0) };
-            Assert.AreEqual(1, SpawnSelection.Choose(c, Team.Red), "the only red one, even if used more");
-            Assert.AreEqual(0, SpawnSelection.Choose(c, Team.Blue));
+            for (int i = 0; i < 50; i++)
+            {
+                Assert.AreEqual(1, SpawnSelection.Choose(c, Team.Red), "the only red one, even if used more");
+                Assert.AreNotEqual(1, SpawnSelection.Choose(c, Team.Blue), "a blue one");
+            }
             c[1] = Cand(Team.Red, 7, usable: false);
             Assert.AreEqual(-1, SpawnSelection.Choose(c, Team.Red), "no red platform left: nothing, never a blue one");
         }

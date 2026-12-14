@@ -34,6 +34,7 @@ namespace Towerfall.Netcode
         public int RejectedDead { get; private set; }
         public int RejectedCooldown { get; private set; }
         public int RejectedDistance { get; private set; }
+        public int RejectedMatchOver { get; private set; }
 
         public override void OnNetworkSpawn()
         {
@@ -54,21 +55,26 @@ namespace Towerfall.Netcode
 
         Vector3 Chest => transform.position + Vector3.up * 1.4f;
         bool Alive => health == null || !health.Dead.Value;
+        static bool MatchOver => (NetMatchState.Instance != null && NetMatchState.Instance.IsOver) || NetMatchDirector.CountdownActive;   // 2026-12-14: + start countdown   // result decided: no more combat
 
         // ----------------------------------------------------------------- owner (IBazookaFireRouter)
 
+        /// <summary>2026-12-12 roulette "Bazooka de bombas": the shots are bombs (the host throws them; no local rocket).</summary>
+        bool BombShots => TryGetComponent(out NetPowerups pw) && pw.IsActive(Powerup.BazookaBombs);
+
         public void RouteShot(Bazooka b, Vector3 origin, Vector3 direction)
         {
-            if (!Alive || pool == null) return;
+            if (!Alive || pool == null || MatchOver) return;
             ShotsRequested++;
             if (IsServer) { FireReal(origin, direction); return; }
+            if (BombShots) { RequestFireRpc(origin, direction); return; }
             pool.Fire(origin, direction, transform.root);         // immediate rocket for the shooter (effect only on a client)
             RequestFireRpc(origin, direction);
         }
 
         public void RouteBlocked(Bazooka b, Vector3 point)
         {
-            if (!Alive || explosions == null) return;
+            if (!Alive || explosions == null || MatchOver) return;
             ShotsRequested++;
             if (IsServer) { BlockedReal(point); return; }
             explosions.Detonate(point);                             // effect only on a client
@@ -89,8 +95,9 @@ namespace Towerfall.Netcode
 
         bool Validate(Vector3 origin)
         {
-            float cd = bazooka != null ? bazooka.Cooldown : 0.8f;
+            float cd = bazooka != null ? bazooka.Cooldown * bazooka.CooldownMultiplier : 0.8f;   // fast-bazooka power-up
             if (!Alive) { RejectedDead++; ShotsRejected++; return false; }
+            if (MatchOver) { RejectedMatchOver++; ShotsRejected++; return false; }
             if (Time.time - lastAccepted < cd * cooldownTolerance) { RejectedCooldown++; ShotsRejected++; return false; }
             if (Vector3.Distance(origin, Chest) > maxMuzzleDistance) { RejectedDistance++; ShotsRejected++; return false; }
             lastAccepted = Time.time; ShotsAccepted++;
@@ -100,13 +107,19 @@ namespace Towerfall.Netcode
         void FireReal(Vector3 origin, Vector3 direction)
         {
             if (!Validate(origin) || pool == null) return;
+            if (BombShots && TryGetComponent(out NetBombThrower thrower))
+            {
+                Vector3 d = direction.sqrMagnitude > 1e-6f ? direction.normalized : transform.forward;
+                thrower.ServerExtraBomb(origin + d * 0.6f, d * PowerupCatalog.BazookaBombSpeed + Vector3.up * 2f, true);
+                return;
+            }
             if (pool.Fire(origin, direction, transform.root)) FireVisualRpc(origin, direction);
         }
 
         void BlockedReal(Vector3 point)
         {
             if (!Validate(point) || explosions == null) return;
-            explosions.Detonate(point);
+            explosions.Detonate(point, 1f, transform.root);       // the shooter (own-structure protection)
             BlockedVisualRpc(point);
         }
 

@@ -1,0 +1,45 @@
+PROCEDENCIA DE LOS EFECTOS DE SONIDO DE TOWERFALL (2026-12-13)
+=================================================================
+Todos los archivos .wav de esta carpeta (y de Audio/HUD) son ORIGINALES: se generaron por sintesis
+matematica con un script propio (synth_game.py.txt en esta carpeta; synth_hud.py.txt en Audio/HUD).
+No se uso ninguna grabacion, muestra, banco de sonidos ni recurso descargado de terceros.
+Derechos: propiedad del proyecto Towerfall, sin licencias de terceros que cumplir.
+
+Formato: 44,1 kHz, mono, 16 bits. Unity los importa en Vorbis (cortos descomprimidos al cargar,
+bucles largos comprimidos en memoria).
+
+Categorias
+- Weapons:     disparo de bazuca, vuelo del cohete (bucle), impactos (jugador / bloque), equipar armas.
+- Explosions:  cohete, bomba, bomba megadestructiva, mina, meteorito.
+- Bombs:       lanzamiento, activacion, pitido (normal / mega), rebotes (3 variantes).
+- Mines:       colocacion, armado, desactivacion (chisporroteo).
+- Sword:       tajos (3), golpe, guardia, bloqueo, carga de la onda, onda, onda definitiva, cancelacion.
+- Hook:        disparo, enganche, fallo, tension de la cuerda (bucle), liberacion.
+- Movement:    pasos (5 variantes), salto, aterrizaje, aterrizaje fuerte, viento de caida (bucle),
+               dano (2), eliminacion, reaparicion, mega mega salto.
+- Cannons:     entrada, giro (bucle), potencia, disparo, caida del canon.
+- Events:      meteorito cayendo (bucle), retumbo del terremoto (bucle), grietas (3), viento (bucle),
+               paracaidas (bucle), aterrizaje de caja, apertura de caja.
+- Destruction: rotura de bloques (3), rotura grande, derrumbe grande, perdida de soporte, escombros (3),
+               spawner perdido, derrumbe del puente.
+- Powerups:    escudo, curacion, velocidad, generico, maldicion, mareo (bucle).
+- Ambience:    viento suave (bucle), crujidos de las fortalezas (2).
+
+Para regenerarlos: python synth_game.py.txt <carpeta>  (renombrar a .py). Despues, en Unity:
+SfxBankBuilder.Build() vuelve a crear Resources/SfxBank con volumenes, distancias y limites de voces.
+
+SONIDOS DEL USUARIO (2026-12-13)
+================================
+El usuario entrego 5 grabaciones (C:\players\capturas\sonidos video juego\, sin modificar alli). Copia original en
+Audio/SFX/Usuario/*.mp3. Se procesaron (recorte, mono, normalizado) y SUSTITUYEN a los sintetizados:
+- sonidoBasuca.mp3     -> Weapons/bazooka_fire.wav (0,10-1,05 s, normalizado; el original era muy bajo).
+- explocionSonido.mp3  -> Explosions/exp_rocket, exp_bomb (tono 0,94), exp_mine (1,10), exp_meteor (0,88),
+                          exp_mega (0,74, mas grave y larga). Una sola grabacion, un tono por tipo de explosion.
+- conteoBomba.mp3      -> Bombs/bomb_countdown.wav (entera). El juego la arranca en el punto que hace que TERMINE justo
+                          cuando explota la bomba (mecha de 3 s = sus ultimos 3 s). Sustituye a bomb_beep/bomb_beep_mega
+                          (eliminados). La bomba megadestructiva la toca mas grave (tono 0,85).
+- terremoto.mp3        -> Events/quake_rumble.wav (bucle de 19 s con fundido en el punto de union).
+- alarmaDeSuseo.mp3    -> Audio/HUD/hud_alert_meteor, hud_alert_quake, hud_alert_wind, hud_alert_supplies (5 s con
+                          final suave: dura lo mismo que el aviso de 5 s antes de cada evento).
+OJO: si se regenera con synth_game.py.txt, estos archivos se sobrescribirian; volver a procesar con Usuario/ProcessUser.cs.txt (script de editor: renombrar a .cs en una carpeta Editor).
+Derechos: los aporta el usuario para su proyecto.

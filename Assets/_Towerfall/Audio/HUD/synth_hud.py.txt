@@ -1,0 +1,171 @@
+# Original HUD sound effects for Towerfall (2026-12-12), synthesised from scratch (no samples, no downloads).
+# Modern electronic / arcade: FM bells, soft square blips, filtered noise sweeps, sub hits, light stereo-less reverb.
+import math, random, struct, wave, os, sys
+
+SR = 44100
+OUT = sys.argv[1]
+os.makedirs(OUT, exist_ok=True)
+random.seed(7)
+
+def env_adsr(t, dur, a=0.005, d=0.08, s=0.6, r=0.15):
+    if t < a: return t / a
+    if t < a + d: return 1 - (1 - s) * (t - a) / d
+    if t < dur - r: return s
+    return max(0.0, s * (dur - t) / r)
+
+def blank(sec): return [0.0] * int(SR * sec)
+
+def add(buf, start, sig):
+    i0 = int(start * SR)
+    for i, v in enumerate(sig):
+        j = i0 + i
+        if j < len(buf): buf[j] += v
+
+def tone(freq, dur, kind='sine', amp=0.5, a=0.004, d=0.06, s=0.5, r=0.12, glide=None, fm=0.0, fmratio=2.0):
+    n = int(SR * dur); out = []; ph = 0.0; mph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = freq if glide is None else freq * (glide / freq) ** (t / dur)
+        mph += 2 * math.pi * f * fmratio / SR
+        mod = fm * math.sin(mph) * math.exp(-t * 6)
+        ph += 2 * math.pi * f / SR
+        x = ph + mod
+        if kind == 'sine': v = math.sin(x)
+        elif kind == 'tri': v = 2 / math.pi * math.asin(math.sin(x))
+        elif kind == 'square': v = 0.6 * (math.sin(x) + math.sin(3 * x) / 3 + math.sin(5 * x) / 5)
+        elif kind == 'saw': v = 0.5 * sum(math.sin(k * x) / k for k in range(1, 7))
+        out.append(v * amp * env_adsr(t, dur, a, d, s, r))
+    return out
+
+def noise(dur, amp=0.4, lp_from=2000, lp_to=200, a=0.01, r=0.2, hp=False):
+    n = int(SR * dur); out = []; y = 0.0; prev = 0.0
+    for i in range(n):
+        t = i / SR
+        fc = lp_from * (lp_to / lp_from) ** (t / dur)
+        k = 1 - math.exp(-2 * math.pi * fc / SR)
+        x = random.uniform(-1, 1)
+        y += k * (x - y)
+        v = (y - prev) if hp else y
+        prev = y
+        e = min(1.0, t / a) * (1.0 if t < dur - r else max(0.0, (dur - t) / r))
+        out.append(v * amp * e * (3 if hp else 1.6))
+    return out
+
+def reverb(buf, mix=0.18):
+    out = list(buf) + [0.0] * int(SR * 0.4)
+    for delay, g in ((0.031, 0.5), (0.047, 0.42), (0.067, 0.35), (0.089, 0.28)):
+        dly = int(delay * SR)
+        for i in range(dly, len(out)):
+            out[i] += out[i - dly] * g * mix
+    return out
+
+def save(name, buf, peak=0.6):
+    m = max(1e-6, max(abs(v) for v in buf))
+    buf = [v / m * peak for v in buf]
+    # 5 ms fade in/out against clicks
+    f = int(0.005 * SR)
+    for i in range(f): buf[i] *= i / f; buf[-1 - i] *= i / f
+    with wave.open(os.path.join(OUT, name + '.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(b''.join(struct.pack('<h', int(max(-1, min(1, v)) * 32767)) for v in buf))
+    print(name, round(len(buf) / SR, 2), 's')
+
+N = lambda semis: 440.0 * 2 ** ((semis - 9) / 12.0)   # semitones from C4
+
+# roulette appears: rising filtered sweep + two sparkle pings
+b = blank(0.7)
+add(b, 0, noise(0.5, 0.35, 300, 4000, a=0.25, r=0.15))
+add(b, 0.0, tone(220, 0.45, 'saw', 0.18, a=0.2, s=0.7, r=0.15, glide=660))
+add(b, 0.38, tone(N(31), 0.25, 'sine', 0.3, fm=2.0, fmratio=3.5))
+add(b, 0.46, tone(N(36), 0.25, 'sine', 0.25, fm=2.0, fmratio=3.5))
+save('hud_wheel_appear', reverb(b), 0.55)
+
+# tick between segments: short bright click-blip
+b = blank(0.05)
+add(b, 0, tone(2400, 0.035, 'square', 0.5, a=0.001, d=0.01, s=0.25, r=0.02))
+add(b, 0, noise(0.02, 0.3, 8000, 3000, a=0.001, r=0.015, hp=True))
+save('hud_wheel_tick', b, 0.45)
+
+# slowdown: descending soft sweep
+b = blank(0.8)
+add(b, 0, tone(900, 0.75, 'tri', 0.35, a=0.02, s=0.7, r=0.3, glide=260))
+add(b, 0, noise(0.75, 0.15, 3000, 300, a=0.05, r=0.3))
+save('hud_wheel_slowdown', reverb(b), 0.4)
+
+# common reward: two-note bright chime
+b = blank(0.7)
+add(b, 0.0, tone(N(19), 0.35, 'sine', 0.5, fm=1.5, fmratio=2.0, r=0.25))
+add(b, 0.09, tone(N(26), 0.5, 'sine', 0.5, fm=1.5, fmratio=2.0, r=0.35))
+add(b, 0.09, tone(N(38), 0.4, 'sine', 0.12, r=0.3))
+save('hud_reward_common', reverb(b), 0.55)
+
+# epic reward: four-note arpeggio + shimmer
+b = blank(1.1)
+for i, s in enumerate((19, 23, 26, 31)):
+    add(b, i * 0.07, tone(N(s), 0.45, 'square', 0.22, a=0.003, s=0.4, r=0.3))
+    add(b, i * 0.07, tone(N(s + 12), 0.4, 'sine', 0.2, fm=2.5, fmratio=3.0, r=0.3))
+add(b, 0.3, noise(0.7, 0.12, 9000, 4000, a=0.2, r=0.4, hp=True))
+save('hud_reward_epic', reverb(b, 0.25), 0.55)
+
+# legendary reward: sub hit + rising swell + bright chord + sparkle
+b = blank(1.8)
+add(b, 0.0, tone(90, 0.5, 'sine', 0.7, a=0.002, d=0.2, s=0.3, r=0.25, glide=45))
+add(b, 0.0, noise(0.25, 0.3, 4000, 200, a=0.002, r=0.2))
+for s in (14, 19, 23, 26, 31):
+    add(b, 0.12, tone(N(s), 1.3, 'saw', 0.09, a=0.25, s=0.8, r=0.6))
+for i, s in enumerate((31, 35, 38, 43)):
+    add(b, 0.2 + i * 0.06, tone(N(s), 0.5, 'sine', 0.25, fm=3.0, fmratio=3.5, r=0.35))
+add(b, 0.35, noise(1.2, 0.1, 10000, 6000, a=0.3, r=0.6, hp=True))
+save('hud_reward_legendary', reverb(b, 0.3), 0.6)
+
+# curse: detuned descending glitch with stutter
+b = blank(1.0)
+for i in range(5):
+    add(b, i * 0.08, tone(700 - i * 90, 0.07, 'square', 0.35, a=0.001, s=0.6, r=0.02))
+add(b, 0.4, tone(260, 0.55, 'saw', 0.3, a=0.01, s=0.7, r=0.3, glide=90))
+add(b, 0.4, tone(267, 0.55, 'saw', 0.3, a=0.01, s=0.7, r=0.3, glide=93))
+add(b, 0.4, noise(0.4, 0.15, 1500, 200, a=0.01, r=0.3))
+save('hud_curse', reverb(b), 0.55)
+
+# ability ended: soft down blip
+b = blank(0.4)
+add(b, 0, tone(N(26), 0.12, 'tri', 0.4, r=0.08))
+add(b, 0.09, tone(N(19), 0.22, 'tri', 0.4, r=0.15))
+save('hud_ability_end', reverb(b), 0.4)
+
+# meteor alert: urgent double-beep alarm + low rumble
+b = blank(1.1)
+for i in range(3):
+    add(b, i * 0.22, tone(N(31), 0.12, 'square', 0.35, a=0.002, s=0.8, r=0.03))
+    add(b, i * 0.22 + 0.11, tone(N(26), 0.09, 'square', 0.3, a=0.002, s=0.8, r=0.03))
+add(b, 0.0, noise(1.0, 0.25, 250, 120, a=0.2, r=0.4))
+save('hud_alert_meteor', reverb(b), 0.55)
+
+# earthquake alert: rumbling pulses
+b = blank(1.2)
+add(b, 0, noise(1.1, 0.5, 180, 90, a=0.15, r=0.4))
+for i in range(4):
+    add(b, i * 0.25, tone(55, 0.2, 'sine', 0.6, a=0.01, d=0.1, s=0.3, r=0.08))
+add(b, 0.0, tone(N(14), 0.15, 'square', 0.15, r=0.05))
+add(b, 0.18, tone(N(14), 0.15, 'square', 0.15, r=0.05))
+save('hud_alert_quake', b, 0.6)
+
+# wind alert: whoosh (band noise sweep) + soft whistle
+b = blank(1.2)
+add(b, 0, noise(1.1, 0.5, 400, 2500, a=0.4, r=0.5, hp=True))
+add(b, 0.2, tone(1100, 0.8, 'sine', 0.08, a=0.3, s=0.8, r=0.4, glide=1500))
+save('hud_alert_wind', reverb(b), 0.5)
+
+# supplies: friendly descending-then-up chime + soft whoosh
+b = blank(0.9)
+add(b, 0, noise(0.5, 0.2, 3000, 600, a=0.05, r=0.3))
+add(b, 0.1, tone(N(26), 0.2, 'sine', 0.4, fm=1.0, r=0.15))
+add(b, 0.22, tone(N(31), 0.3, 'sine', 0.4, fm=1.0, r=0.2))
+add(b, 0.22, tone(N(19), 0.3, 'tri', 0.2, r=0.2))
+save('hud_alert_supplies', reverb(b), 0.5)
+
+# cooldown ready: tiny high double blip
+b = blank(0.2)
+add(b, 0, tone(N(38), 0.06, 'sine', 0.4, a=0.001, r=0.04))
+add(b, 0.06, tone(N(43), 0.08, 'sine', 0.4, a=0.001, r=0.05))
+save('hud_cooldown_ready', b, 0.35)

@@ -159,27 +159,27 @@ namespace Towerfall.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator RedFloorDestroyed_HeldByTheBlueEnd_TiltsOntoTheWallBelow()
+        public IEnumerator RedFloorDestroyed_HeldStillByTheBlueEnd()
         {
             yield return Load();
             float y0 = EndY("End_Red");
             DestroyEnd(bridge.Red);
             yield return null; yield return null;
             Assert.AreEqual(BridgeState.HangingFromBlue, bridge.State);
-            Assert.IsFalse(body.isKinematic);
+            Assert.IsTrue(body.isKinematic, "held still by the other end (2026-12-12: no swinging)");
             yield return WaitGame(5f);
             float drop = y0 - EndY("End_Red");
             Report($"Red floor gone: {bridge.State}, pitch {Pitch:0.0} deg, red end dropped {drop:0.00}, hinge error {HingeError(bridge.Blue):0.000}, eval {bridge.LastEvaluationMs:0.00} ms");
-            Assert.Greater(Pitch, 0.5f, "it tilts");
-            Assert.Greater(drop, 0.3f, "the red end sinks into the hole left by its floor");
+            Assert.Less(Pitch, 0.05f, "it does not tilt (2026-12-12)");
+            Assert.Less(Mathf.Abs(drop), 0.01f, "the red end stays where it was");
             Assert.Less(Pitch, 15f, "and comes to rest on the floor-5 facade wall still standing under it");
-            Assert.Less(HingeError(bridge.Blue), 0.2f, "still held at the blue end");
+            Assert.IsNull(bridge.Hinge, "no hinge"); Assert.Less(Vector3.Distance(startPos, bridge.transform.position), 0.01f, "it has not moved");
             Assert.IsTrue(bridge.gameObject.activeInHierarchy);
             Assert.AreEqual(BridgeState.HangingFromBlue, bridge.State);
         }
 
         [UnityTest]
-        public IEnumerator BlueFloorDestroyed_HeldByTheRedEnd_Tilts()
+        public IEnumerator BlueFloorDestroyed_HeldStillByTheRedEnd()
         {
             yield return Load();
             float y0 = EndY("End_Blue");
@@ -188,21 +188,21 @@ namespace Towerfall.Tests.PlayMode
             float drop = y0 - EndY("End_Blue");
             Report($"Blue floor gone: {bridge.State}, pitch {Pitch:0.0} deg, blue end dropped {drop:0.00}, hinge error {HingeError(bridge.Red):0.000}");
             Assert.AreEqual(BridgeState.HangingFromRed, bridge.State);
-            Assert.Greater(Pitch, 0.5f);
-            Assert.Greater(drop, 0.3f);
-            Assert.Less(HingeError(bridge.Red), 0.2f);
+            Assert.Less(Pitch, 0.05f);
+            Assert.Less(Mathf.Abs(drop), 0.01f);
+            Assert.IsNull(bridge.Hinge, "no hinge"); Assert.Less(Vector3.Distance(startPos, bridge.transform.position), 0.01f, "it has not moved");
         }
 
         [UnityTest]
-        public IEnumerator RedEndUndermined_SwingsDownFromTheBlueEnd()
+        public IEnumerator RedEndUndermined_HeldStillByTheBlueEnd()
         {
             yield return Load();
             int cut = Undermine(bridge.Red);
             yield return WaitGame(6f);
             Report($"Red end undermined ({cut} pieces): {bridge.State}, pitch {Pitch:0} deg, hinge error {HingeError(bridge.Blue):0.000}, centre {body.worldCenterOfMass:F1}");
             Assert.AreEqual(BridgeState.HangingFromBlue, bridge.State);
-            Assert.Greater(Pitch, 45f, "nothing catches it: it swings down and hangs");
-            Assert.Less(HingeError(bridge.Blue), 0.2f, "still held at the blue end");
+            Assert.Less(Pitch, 0.05f, "held still: it no longer swings down (2026-12-12)");
+            Assert.IsNull(bridge.Hinge, "no hinge"); Assert.Less(Vector3.Distance(startPos, bridge.transform.position), 0.01f, "it has not moved");
             Assert.IsTrue(bridge.gameObject.activeInHierarchy);
             Assert.IsFalse(bridge.IgnoresIslands);
             Assert.IsTrue(IslandContacts(out int ignored, out int pairs), $"normal collisions with the islands kept while one support holds ({ignored}/{pairs} ignored)");
@@ -226,15 +226,15 @@ namespace Towerfall.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BlueEndUndermined_SwingsDownFromTheRedEnd()
+        public IEnumerator BlueEndUndermined_HeldStillByTheRedEnd()
         {
             yield return Load();
             int cut = Undermine(bridge.Blue);
             yield return WaitGame(6f);
             Report($"Blue end undermined ({cut} pieces): {bridge.State}, pitch {Pitch:0} deg, hinge error {HingeError(bridge.Red):0.000}, centre {body.worldCenterOfMass:F1}");
             Assert.AreEqual(BridgeState.HangingFromRed, bridge.State);
-            Assert.Greater(Pitch, 45f);
-            Assert.Less(HingeError(bridge.Red), 0.2f);
+            Assert.Less(Pitch, 0.05f);
+            Assert.IsNull(bridge.Hinge, "no hinge"); Assert.Less(Vector3.Distance(startPos, bridge.transform.position), 0.01f, "it has not moved");
         }
 
         [UnityTest]
@@ -252,7 +252,7 @@ namespace Towerfall.Tests.PlayMode
             Assert.IsTrue(stillExist, "the bearing floor still exists physically (falling section)");
             Assert.AreEqual(BridgeState.HangingFromBlue, bridge.State, "a detached floor is not a structural support");
             yield return WaitGame(3f);
-            Assert.Less(HingeError(bridge.Blue), 0.2f);
+            Assert.IsNull(bridge.Hinge, "no hinge"); Assert.Less(Vector3.Distance(startPos, bridge.transform.position), 0.01f, "it has not moved");
         }
 
         [UnityTest]

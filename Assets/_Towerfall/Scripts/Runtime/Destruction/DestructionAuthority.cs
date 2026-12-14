@@ -35,7 +35,11 @@ namespace Towerfall.Destruction
         public int TotalSections { get; private set; }
         public int LastExplosionHits { get; private set; }
 
-        readonly Collider[] overlap = new Collider[1024];
+        Collider[] overlap = new Collider[1024];   // grows when a big explosion fills it (bombs reach 13.5 m since 2026-12-09)
+        /// <summary>Colliders found by the last explosion (tests: big radii are never cut short).</summary>
+        public int LastOverlapCount { get; private set; }
+        /// <summary>Pieces damaged directly by the last explosion (read only; tests check they are all inside its radius).</summary>
+        public System.Collections.Generic.IReadOnlyList<int> LastDamagedNodes => sortedNodes;
         readonly Dictionary<int, float> damageByNode = new();
         readonly List<int> sortedNodes = new();
         Vector3 lastImpact;
@@ -63,17 +67,30 @@ namespace Towerfall.Destruction
         /// Damages every destructible piece inside the sphere: damage = maxDamage * (1 - d / radius),
         /// d = distance from the centre to the closest point of the piece. Returns pieces hit.
         /// </summary>
-        public int ApplyExplosion(Vector3 center, float radius, float maxDamage)
+        public int ApplyExplosion(Vector3 center, float radius, float maxDamage) => ApplyExplosion(center, radius, maxDamage, -1);
+
+        /// <summary>
+        /// Same explosion, but pieces of <paramref name="protectedRegion"/> (a <see cref="StructureRegion"/> value: the
+        /// structure of the shooter's own team) take no damage. -1 = nothing protected. Radius and damage are unchanged.
+        /// </summary>
+        public int ApplyExplosion(Vector3 center, float radius, float maxDamage, int protectedRegion)
         {
             if (Graph == null || radius <= 0f) return 0;
             lastImpact = center;
             damageByNode.Clear();
 
             int count = Physics.OverlapSphereNonAlloc(center, radius, overlap, damageMask, QueryTriggerInteraction.Ignore);
+            while (count == overlap.Length)                      // full: some colliders may be missing, look again with room
+            {
+                overlap = new Collider[overlap.Length * 2];
+                count = Physics.OverlapSphereNonAlloc(center, radius, overlap, damageMask, QueryTriggerInteraction.Ignore);
+            }
+            LastOverlapCount = count;
             for (int i = 0; i < count; i++)
             {
                 var c = overlap[i];
                 if (!Scan.ColliderToNode.TryGetValue(c, out int node) || !Graph.IsIntact(node)) continue;
+                if (protectedRegion >= 0 && Scan.Pieces[node].Region == protectedRegion) { ProtectedHits++; continue; }
                 float d = Vector3.Distance(center, c.ClosestPoint(center));
                 float dmg = maxDamage * (1f - d / radius);
                 if (dmg <= 0f) continue;
@@ -88,6 +105,9 @@ namespace Towerfall.Destruction
             LastExplosionHits = sortedNodes.Count;
             return sortedNodes.Count;
         }
+
+        /// <summary>Pieces spared so far because they belong to the shooter's own structure.</summary>
+        public int ProtectedHits { get; private set; }
 
         /// <summary>Destroys one piece directly (debug / future generator logic).</summary>
         public void DestroyNode(int node) => Graph?.Destroy(node);

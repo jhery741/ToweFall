@@ -143,6 +143,13 @@ GameObject:
   - component: {fileID: 2984834222908824114}
   - component: {fileID: 62262715278747035}
   - component: {fileID: 6467334156181237350}
+  - component: {fileID: 1655289765484561573}
+  - component: {fileID: 5994637745852721941}
+  - component: {fileID: 4261480876915005340}
+  - component: {fileID: 6730617160790551164}
+  - component: {fileID: 9076153453249142386}
+  - component: {fileID: 6738001035016658184}
+  - component: {fileID: 6984314135418424535}
   m_Layer: 8
   m_Name: PF_NetPlayer
   m_TagString: Untagged
@@ -230,7 +237,7 @@ MonoBehaviour:
   muzzle: {fileID: 5025734242827193298}
   projectiles: {fileID: 0}
   cooldown: 0.8
-  aimDistance: 200
+  aimDistance: 260
 --- !u!114 &40997711123903360
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -414,6 +421,145 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   maxMuzzleDistance: 3.5
   cooldownTolerance: 0.75
+--- !u!114 &1655289765484561573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63c0a080fcd6a224d8b3af045acdcaa6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetSword
+  ShowTopMostFoldoutHeaderGroup: 1
+  damage: 35
+  shoveSpeed: 7
+  shoveUp: 2.5
+  reach: 1.55
+  halfAngle: 100
+  minY: -0.6
+  maxY: 2.3
+  closeRange: 0.8
+  firstWindow: {x: 0.15, y: 0.36}
+  secondWindow: {x: 0.58, y: 0.82}
+  cooldownTolerance: 0.8
+--- !u!114 &5994637745852721941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d35f3d7e7b76d34a9c86d9faf3bde50, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetBombThrower
+  ShowTopMostFoldoutHeaderGroup: 1
+  bombPrefab: {fileID: 6145748259494952038, guid: f1234d5931274774184998fb1405735c, type: 3}
+  cooldown: 4
+  forwardOffset: 0.8
+  height: 1.1
+  forwardSpeed: 2.5
+  upSpeed: 1
+  releaseDelay: 0.62
+  throwForward: 5.5
+  throwUp: 3
+  inheritVelocity: 0.5
+  key: 21
+--- !u!114 &4261480876915005340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0af717d261444bc4fa2d583b2cba0751, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetPowerups
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &6730617160790551164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b89fff20dde90e478b4e2d846509044, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetPlayerAbilities
+  ShowTopMostFoldoutHeaderGroup: 1
+  hookRange: 32
+  hookSpeed: 19
+  hookMaxTime: 1.6
+  hookCooldown: 4
+  hookKey: 31
+  mineKey: 19
+  mineCooldown: 8
+  slamKey: 32
+  slamCooldown: 9
+  slamImpactDelay: 1.75
+  slamRadius: 3.2
+  slamDamage: 45
+  slamBlockDamage: 70
+  guardMoveFactor: 0.55
+  slamStillSpeed: 0.6
+  slamHostDrift: 0.75
+  slamCancelCooldown: 1.5
+  waveRadius: 8
+  waveSpeed: 16
+  wavePushNear: 15
+  wavePushFar: 8
+  wavePushUp: 6
+--- !u!114 &9076153453249142386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efc812ee8e567d34a835ef3eabed801e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetPlayerAnimFx
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &6738001035016658184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e606ae4f994f8c04689eb86e5bb72422, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.TeamSkin
+  redMesh: {fileID: 8851445168459433697, guid: 01203e8053249a84eb63823ecd8f1484, type: 3}
+  blueMesh: {fileID: 4136963718070708559, guid: 62e4010026e8b2549835b1df1d550db3, type: 3}
+  blueMaterials:
+  - {fileID: 2100000, guid: 744fbd62dd3e56c47bbd5a4ea0004c49, type: 2}
+--- !u!114 &6984314135418424535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6967756563780142266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c773e5074cb44b409be67b396d93324, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Towerfall.Netcode::Towerfall.Netcode.NetCannonUser
+  ShowTopMostFoldoutHeaderGroup: 1
+  enterKey: 34
 --- !u!1 &7378981946365991658
 GameObject:
   m_ObjectHideFlags: 0

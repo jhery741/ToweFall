@@ -33,10 +33,18 @@ namespace Towerfall.EditorTools.RedTower
             level <= RedTowerLayout.Floors ? RedTowerLayout.FloorTop(level) : RedTowerLayout.RoofSlabBottom + RedTowerLayout.SlabThickness;
 
         /// <summary>Platform centre (local tower coordinates) for a level and corner (0..3).</summary>
-        public static Vector3 LocalCenter(int level, int corner)
+        public static Vector3 LocalCenter(int level, int corner) => LocalCenter(RedTowerLayout.Specs.Original, level, corner);
+
+        /// <summary>
+        /// Platform centre for a tower spec: same distances to the walls as the original (the corners on
+        /// the far side move with the narrower width); floors 5-6 front-left can be moved back (spec).
+        /// </summary>
+        public static Vector3 LocalCenter(RedTowerLayout.Spec spec, int level, int corner)
         {
             var c = (level <= 4 ? LowerCorners : UpperCorners)[corner];
-            return new Vector3(c.x, Surface(level) + PlatformSize.y * 0.5f + 0.002f, c.y);
+            float x = c.x > 20f ? c.x + 2 * (spec.CenterX - 20) : c.x;
+            float z = level is 5 or 6 && corner == 0 ? spec.SpawnerFrontLeftUpperZ : c.y;
+            return new Vector3(x, Surface(level) + PlatformSize.y * 0.5f + 0.002f, z);
         }
 
         public static string LevelName(int level) => level <= RedTowerLayout.Floors ? $"Floor_{level}" : "Terrace";
@@ -62,7 +70,7 @@ namespace Towerfall.EditorTools.RedTower
             var respawn = root.AddComponent<RespawnService>();
             Set(respawn, "registry", registry);
             var so = new SerializedObject(respawn);
-            so.FindProperty("facePoint").vector3Value = placement.ToWorld(new Vector3(20f, 0f, 20f));   // tower centre
+            so.FindProperty("facePoint").vector3Value = placement.ToWorld(new Vector3(placement.LocalCenterX, 0f, 20f));   // tower centre
             so.ApplyModifiedPropertiesWithoutUndo();
 
             for (int level = 1; level <= Levels; level++)
@@ -73,7 +81,7 @@ namespace Towerfall.EditorTools.RedTower
                 {
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group);
                     go.name = $"Spawner_{team}_{(level <= RedTowerLayout.Floors ? "F" + level : "T")}_{corner}";
-                    go.transform.SetPositionAndRotation(placement.ToWorld(LocalCenter(level, corner)), placement.Rotation(0f));
+                    go.transform.SetPositionAndRotation(placement.ToWorld(LocalCenter(placement.Spec, level, corner)), placement.Rotation(0f));
                     var sp = go.GetComponent<SpawnPlatform>();
                     sp.Configure(team, level, corner);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(sp);
@@ -106,7 +114,7 @@ namespace Towerfall.EditorTools.RedTower
         /// layer, shared physics material. Same physics and geometry for every team.
         /// </summary>
         public static GameObject Prefab(string dir, Mesh cube, Material basalt, Material bronze, Material plate, Material core,
-                                        Team team, int generatorLayer, string physicsMaterialPath)
+                                        Team team, int generatorLayer, string physicsMaterialPath, string namePrefix = "RT_")
         {
             var pm = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(physicsMaterialPath);
             if (pm == null) { pm = new PhysicsMaterial("PM_Spawner"); AssetDatabase.CreateAsset(pm, physicsMaterialPath); }
@@ -117,7 +125,7 @@ namespace Towerfall.EditorTools.RedTower
             pm.bounceCombine = PhysicsMaterialCombine.Minimum;
             EditorUtility.SetDirty(pm);
 
-            var root = new GameObject($"RT_Spawner_{team}") { layer = generatorLayer };
+            var root = new GameObject($"{namePrefix}Spawner_{team}") { layer = generatorLayer };
             var box = root.AddComponent<BoxCollider>();
             box.size = PlatformSize;
             box.sharedMaterial = pm;
@@ -149,7 +157,7 @@ namespace Towerfall.EditorTools.RedTower
             Part("Core", core, new Vector3(0f, 0.175f, 0f), new Vector3(0.95f, 0.05f, 0.95f), 45f, false);
             Part("Core_Ring", bronze, new Vector3(0f, 0.17f, 0f), new Vector3(1.25f, 0.04f, 1.25f), 45f);
 
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{dir}/RT_Spawner_{team}.prefab");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{dir}/{namePrefix}Spawner_{team}.prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }
